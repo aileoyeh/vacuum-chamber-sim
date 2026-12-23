@@ -171,6 +171,10 @@ export function solveShell(model,mat,p,{fix=null,buckling=true,loadStiff=true,pr
 }
 /** v、Kv 對 (q,Kq) 作 K 內積正交化 */
 function ortho(v,kv,q,Kq){const n=v.length;let a=0,b=0,c=0,d=0;for(let k=0;k<n;k+=6){a+=v[k]*Kq[k]+v[k+4]*Kq[k+4];b+=v[k+1]*Kq[k+1]+v[k+5]*Kq[k+5];c+=v[k+2]*Kq[k+2];d+=v[k+3]*Kq[k+3]}const s=a+b+c+d;for(let k=0;k<n;k++){v[k]-=s*q[k];kv[k]-=s*Kq[k]}}
+/** xy 平面上的平板:各元素形心的彎矩 [Mxx,Myy,Mxy](每單位長度) */
+export function plateMoments(model,E,nu,u){const{P,T,R,regions}=model,ne=R.length,o=new Float64Array(3*ne);for(let e=0;e<ne;e++){const f=frame(P,T[3*e],T[3*e+1],T[3*e+2]),A=f.x[1]*f.y[2]/2,ul=localU(u,T,e,f),t=regions[R[e]].t,c=E*t**3/(12*(1-nu*nu)),k=mm(dktB(f.x,f.y,A,1/3,1/3),BI.map(i=>ul[i]),3,9,1);
+    const a=c*(k[0]+nu*k[1]),b=c*(nu*k[0]+k[1]),q=c*(1-nu)/2*k[2],x=f.e1[0],y=f.e1[1]; // 元素座標 → 全域
+    const p=f.e2[0],w=f.e2[1];o[3*e]=a*x*x+b*p*p+2*q*x*p;o[3*e+1]=a*y*y+b*w*w+2*q*y*w;o[3*e+2]=a*x*y+b*p*w+q*(x*w+y*p)}return o}
 function triEig(al,be){const n=al.length,A=new Float64Array(n*n),V=new Float64Array(n*n);for(let i=0;i<n;i++){A[i*n+i]=al[i];V[i*n+i]=1;if(i+1<n)A[i*n+i+1]=A[(i+1)*n+i]=be[i]}
   for(let sw=0;sw<40;sw++){let off=0;for(let i=0;i<n;i++)for(let j=0;j<i;j++)off+=A[i*n+j]**2;if(off<1e-24*(al[0]**2+1e-30))break;
     for(let p=0;p<n;p++)for(let q=p+1;q<n;q++){const a=A[p*n+q];if(Math.abs(a)<1e-300)continue;const th=(A[q*n+q]-A[p*n+p])/(2*a),t=Math.sign(th||1)/(Math.abs(th)+Math.sqrt(th*th+1)),c=1/Math.sqrt(t*t+1),s=t*c;

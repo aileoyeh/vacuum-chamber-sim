@@ -51,7 +51,7 @@ export function buildShell(skin,design,h,log=()=>{}){
     let best=1e30,bp=p;for(const[a,b]of curves.get(id)||[]){const e=sub(b,a),s=Math.max(0,Math.min(1,dot(sub(p,a),e)/(dot(e,e)||1))),q=add(a,mul(e,s)),d=sub(p,q),x=dot(d,d);if(x<best){best=x;bp=q}}return bp};
   // 4. 尺寸場
   const hf=regions.map((r,i)=>{let s=h;if(r.type==='wall'){const f=skin.faces[i];if(f.R)s=Math.min(s,f.R*.55);if(f.tube)s=Math.min(s,1.1*Math.sqrt(f.R*r.t));if(!f.main&&!f.tube)s=Math.min(s,Math.sqrt(f.area)*.6)}else{const o=skin.openings[r.port];s=Math.min(s,o.b*.3)}return Math.max(s,h*.28)});
-  const src=(design.extra||[]).map(e=>({c:e.c,r:e.d/2,s:Math.max(h*.28,Math.min(h,e.d*.25))}));
+  const src=(design.extra||[]).map(e=>({c:e.c,r:e.d/2,s:Math.max(h*.28,Math.min(h,e.d*.25))})).concat(design.fine||[]);
   const maxEl=26000;let H;
   const sizeField=()=>{const n=m.P.length/3;H=new Float64Array(n).fill(h);for(let v=0;v<n;v++){let s=h;for(const t of m.vt[v])s=Math.min(s,hf[m.F[t]]);if(src.length){const p=m.pt(v);for(const q of src)s=Math.min(s,q.s+.3*Math.max(0,Math.abs(len(sub(p,q.c))-q.r)-q.s))}H[v]=s}
     for(let it=0;it<8;it++){let ch=0;for(let t=0;t<m.F.length;t++)if(m.F[t]>=0)for(let j=0;j<3;j++){const a=m.T[3*t+j],b=m.T[3*t+(j+1)%3],l=m.d(a,b),x=H[a]+.35*l,y=H[b]+.35*l;if(H[b]>x*1.001){H[b]=x;ch=1}if(H[a]>y*1.001){H[a]=y;ch=1}}if(!ch)break}};

@@ -19,4 +19,9 @@ for(const[nm,cl]of[['固定邊',1],['簡支邊',0]]){const a=500,t=10,p=.101325,
   {const R=250,t=3,L=700,{r,p}=cyl(R,L,t,72,20,true);let b=1e9,bn;const D=E*t**3/(12*(1-nu*nu)),lam=Math.PI*R/L;for(let n=2;n<14;n++){const q=n*n+lam*lam,pc=(D/R**3*q*q+E*t/R*lam**4/(q*q))/(n*n-1+.0*lam*lam);if(pc<b){b=pc;bn=n}}chk(`簡支圓筒 側壓挫曲(Donnell/Mises, n=${bn})`,r.lambda[0]*p,b,.08)}}
 { // 抽氣:定速、無出氣 → 指數下降
   const{pumpdown}=await import('../web/js/rules.js');const r=pumpdown({V:100,A:0},{S1:36,ult1:0,hv:false,dPort:1e4,lPort:1,dPipe:1e4,lPipe:0,leak:0,q:0,target:100},101325);chk('抽氣時間 (V/S)ln(P0/P1)',r.tTarget,100/10*Math.log(1013.25),.03)}
+{ // 開窗孔的門板:同心圓孔有閉合解(簡支外緣、孔邊承受視窗反力);方孔以 CalculiX S6 薄板(t=4,b=500)為獨立對照
+  const{plateK}=await import('../web/js/door.js');const v=.3,R=250,b=75,k=plateK({x:0,y:0,d:2*R},[{x:0,y:0,d:2*b}]);chk('環形門板 孔邊應力',k.ks,6*((3+v)*R*R+(1-v)*b*b)/8,.03);
+  const D=1/(12),c1=-(3+v)*(R*R+b*b)/(32*D*(1+v)),c2=-(3+v)*R*R*b*b/(16*D*(1-v)),w=r=>r**4/(64*D)+c1*r*r+c2*Math.log(r);chk('環形門板 變形',k.kd,w(b)-w(R),.02);chk('環形門板 反力平衡',k.react,k.load,.005);
+  const s=plateK({x:0,y:0,a:500,b:500,r:0},[]);chk('無孔方板 應力(Timoshenko .2874)',s.ks,.2874*500**2,.02);
+  const q=plateK({x:0,y:0,a:702,b:500,r:20},[{x:0,y:90,a:400,b:220,r:12.5}],25),u=16/.101325;chk('偏心方孔門板 應力(對照 CalculiX)',q.ks,1686.82*u,.1);chk('偏心方孔門板 孔角(對照 CalculiX)',q.kc,2537.97*u,.1);chk('偏心方孔門板 變形(對照 CalculiX)',q.kd,104.005*193000*64/(.101325*.91),.03)}
 console.log(fail?`${fail} 項未通過`:'全部通過');process.exit(fail?1:0);

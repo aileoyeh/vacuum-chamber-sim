@@ -31,8 +31,11 @@ export function weldEval(w,cfg,t,mat){
 
 const BETA=[[1,.2874],[1.2,.3762],[1.4,.453],[1.6,.5172],[1.8,.5688],[2,.6102],[3,.7134],[4,.741],[5,.7476],[99,.75]];
 /** 開口蓋板：以簡支平板(螺栓/O-ring 支承)公式評估，偏保守 */
-export function coverEval(o,port,p,mat){const G=PANES[port.gm]||GLASS,g=port.type==='window'?{E:G.E,nu:G.nu,al:G.allow}:{E:mat.E,nu:mat.nu,al:mat.Sy/1.5},t=port.t;let s,d;
-  if(o.round){const r=o.d/2;s=3*(3+g.nu)/8*p*r*r/(t*t);d=3*(1-g.nu)*(5+g.nu)*p*r**4/(16*g.E*t**3)}
+export function coverEval(o,port,p,mat){const G=PANES[port.gm]||GLASS,g=port.type==='window'?{E:G.E,nu:G.nu,al:G.allow}:{E:mat.E,nu:mat.nu,al:mat.Sy/1.5},t=port.t;let s,d;const k=port.type!=='window'&&o.win?.k;
+  // 開窗孔的門:係數來自薄板有限元素(door.js,ν=0.3),以 (3+ν)/3.3 修正材料的帕松比。薄板不含橫向剪切,
+  // 與二次厚殼元素(CalculiX S6,t/b=0.01–0.08)比對後加上餘裕:一般區域 ×1.1、孔角 ×1.3、變形 ×(1+2t/b)。孔角屬局部應力,上限取降伏(與接管根部同準則)
+  if(k){const f=p/(t*t)*Math.max(1,(3+g.nu)/3.3);s=1.1*k.s*f;d=k.d*(1-g.nu**2)*p/(g.E*t**3)*(1+2*t/(o.round?o.d:o.b));const c=1.3*k.c*f;if(c/mat.Sy>s/g.al)return{s:c,d,allow:mat.Sy,u:c/mat.Sy,tmin:t*Math.sqrt(c/mat.Sy),corner:true}}
+  else if(o.round){const r=o.d/2;s=3*(3+g.nu)/8*p*r*r/(t*t);d=3*(1-g.nu)*(5+g.nu)*p*r**4/(16*g.E*t**3)}
   else{const k=o.a/o.b;let i=1;while(BETA[i][0]<k)i++;const f=(k-BETA[i-1][0])/(BETA[i][0]-BETA[i-1][0]),b=BETA[i-1][1]+Math.min(1,f)*(BETA[i][1]-BETA[i-1][1]);s=b*p*o.b**2/(t*t);d=(.0444+.0976*(1-1/k))*p*o.b**4/(g.E*t**3)}
   return{s,d,allow:g.al,u:s/g.al,tmin:t*Math.sqrt(s/g.al)}}
 
@@ -80,7 +83,7 @@ export function checks(sum,res,model,skin,design,pd){
   if(sum.lambda)add('buck','挫曲安全倍數',`${sum.lambda>999?'> 999':sum.lambda.toFixed(1)} 倍`,`≥ ${L.buck} 倍`,L.buck/sum.lambda,'縮短無支撐長度：增加環肋數量');
   let w=null;for(const x of res.welds){const e=weldEval(x,weldCfg(design,x),model.regions[x.region].t,mat);x.ev=e;if(!w||e.max>w.ev.max)w=x}
   if(w&&!design.skip?.weld)add('weld','焊道利用率',`${(w.ev.max*100).toFixed(0)} %`,'≤ 100 %',w.ev.max,'加大焊腳、提高間斷焊比例，或改全滲透');
-  const same=new Map();portList(skin,design).forEach(x=>{if(x.p.type==='pump'||x.p.type==='off'||design.skip?.port&&!x.o.cover||design.skip?.cover&&x.o.cover)return;const e=coverEval(x.o,x.p,p,mat),k=[portName(x),x.p.t,e.s.toFixed(1)].join(),h=same.get(k);if(h){h.k++;h.c.name=h.base+' ×'+h.k;return}same.set(k,{k:1,base:`${portName(x)} 厚 ${x.p.t}`});add('port-'+x.ref,`${portName(x)} 厚 ${x.p.t}`,`${e.s.toFixed(1)} MPa`,`≤ ${e.allow.toFixed(0)} MPa`,e.u,`厚度至少 ${Math.ceil(e.tmin)} mm`);same.get(k).c=c.at(-1)});
+  const same=new Map();portList(skin,design).forEach(x=>{if(x.p.type==='pump'||x.p.type==='off'||design.skip?.port&&!x.o.cover||design.skip?.cover&&x.o.cover)return;const e=coverEval(x.o,x.p,p,mat),k=[portName(x),x.p.t,e.s.toFixed(1)].join(),h=same.get(k);if(h){h.k++;h.c.name=h.base+' ×'+h.k;return}same.set(k,{k:1,base:`${portName(x)} 厚 ${x.p.t}${x.o.win?.k&&x.p.type!=='window'?e.corner?'（窗孔角落）':'（含視窗孔）':''}`});add('port-'+x.ref,same.get(k).base,`${e.s.toFixed(1)} MPa`,`≤ ${e.allow.toFixed(0)} MPa`,e.u,`${e.corner?'加大窗孔圓角，或':''}厚度至少 ${Math.ceil(e.tmin)} mm`);same.get(k).c=c.at(-1)});
   skin.openings.forEach((o,i)=>{const w=winOf(o,design.ports[i]);if(!w||design.skip?.cover)return;const e=coverEval({round:w.round,d:w.a,a:w.a,b:w.b},{type:'window',t:w.t,gm:w.gm},p,mat);add('win',`門上視窗(${PANES[w.gm].name}) ${w.round?'Ø'+w.a:w.a+'×'+w.b} 厚 ${w.t}`,`${e.s.toFixed(1)} MPa`,`≤ ${e.allow} MPa`,e.u,`視窗厚度至少 ${Math.ceil(e.tmin)} mm`)});
   if(pd)add('pump','抽氣到目標壓力',pd.tTarget?fmtT(pd.tTarget):'達不到',`≤ ${L.time} 分`,pd.tTarget?pd.tTarget/60/L.time:9,'加大抽速或管徑、縮短管長、改善表面處理');
   return c}

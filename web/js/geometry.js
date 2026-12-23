@@ -1,3 +1,4 @@
+import{doorFactors}from'./door.js';
 import{unite,tidy,findRibs,fitTubes,boltHoles,boltPairs,patterns}from'./assembly.js';
 // 幾何處理:BVH、由 STEP 實體抽出「真空側內壁」、開口偵測、厚度量測
 export const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],mul=(a,s)=>[a[0]*s,a[1]*s,a[2]*s];
@@ -160,7 +161,9 @@ export function extractSkin(meshes,M,Ro={}){
     // 矩形門用最長邊方向估長寬
     let bl=0;pts.forEach((p,i)=>{const e=sub(pts[(i+1)%pts.length],p),l=len(e);if(l>bl){bl=l;u=norm(e);w=cross(n,u)}});const ex=d=>{const x=pts.map(p=>dot(p,d));return Math.max(...x)-Math.min(...x)};
     const s=[ex(u),ex(w)].sort((x,y)=>y-x),ua=ex(u)>=ex(w)?u:w;let cover=null,win;const wt=faces.reduce((b,f)=>f.planar&&dot(f.n,n)>.99&&Math.abs(dot(sub(f.c,c),n))<1?f.t0||0:b,0);
-    if(asm){const q=asm.covers.filter(x=>dot(x.n,n)>.98&&!x.on&&-dot(c,n)-x.at<=wt+4&&[0,1,2].every(k=>Math.abs(n[k])>.9||(c[k]>=x.lo[k]-1&&c[k]<=x.hi[k]+1))).sort((x,y)=>y.at-x.at)[0];if(q){cover=q.t;win=q.win;covIdx.add(q.solid);for(const x of asm.covers)if(x.on===q)covIdx.add(x.solid)}}
+    if(asm){const q=asm.covers.filter(x=>dot(x.n,n)>.98&&!x.on&&-dot(c,n)-x.at<=wt+4&&[0,1,2].every(k=>Math.abs(n[k])>.9||(c[k]>=x.lo[k]-1&&c[k]<=x.hi[k]+1))).sort((x,y)=>y.at-x.at)[0];if(q){cover=q.t;win=q.win&&{...q.win,n:q.nwin};if(win){const m=pts.map(p=>[dot(p,ua),dot(p,cross(n,ua))]),mid=k=>(Math.min(...m.map(x=>x[k]))+Math.max(...m.map(x=>x[k])))/2,c0=round?[dot(c,ua),dot(c,cross(n,ua))]:[mid(0),mid(1)];
+      // 窗孔在開口平面上的位置與大小(可見玻璃面的投影)
+      win.holes=q.wins.map(g=>{const U=g.pv.map(p=>dot(p,ua)),V=g.pv.map(p=>dot(p,cross(n,ua))),[u0,u1,v0,v1]=[Math.min(...U),Math.max(...U),Math.min(...V),Math.max(...V)],x=(u0+u1)/2-c0[0],y=(v0+v1)/2-c0[1],a=u1-u0,b=v1-v0;return g.round?{x,y,d:(a+b)/2}:{x,y,a,b,r:Math.sqrt(Math.max(0,a*b-g.A)/(4-Math.PI))}})}covIdx.add(q.solid);for(const x of asm.covers)if(x.on===q)covIdx.add(x.solid)}}
     if(cover===null&&solids.length>1)solids.forEach((o,oi)=>{if(o===src||(asm&&(asm.src.own2.includes(oi)||asm.covers.some(c=>c.solid===oi)))||(Ro[oi]&&!/cover|glass/.test(Ro[oi])))return;const back=sub(c,mul(n,1)),h=o.bvh.ray(back,n,1e-6,asm?wt+4:rm*2+60);if(h){const h2=o.bvh.ray(add(back,mul(n,h.t+tol*20)),n,1e-6);if(h2){cover=Math.round((h2.t+tol*20)*100)/100;covIdx.add(oi)}}});
     return{verts:L,c,n,area:A,round,d:round?2*rm:2*Math.sqrt(A/Math.PI),a:s[0],b:s[1],ua,cover,win}});
   // 量測開口端面外徑，用來辨識標準法蘭
@@ -179,7 +182,8 @@ export function extractSkin(meshes,M,Ro={}){
   let V=0;for(let t=0;t<F.length;t++)V+=dot(get(P,T[3*t]),cross(get(P,T[3*t+1]),get(P,T[3*t+2])))/6;
   for(const o of openings)for(let i=0;i<o.verts.length;i++){V+=dot(o.c,cross(get(P,o.verts[(i+1)%o.verts.length]),get(P,o.verts[i])))/6}
   if(openings.length>40)warnings.push('開口數量偏多，請確認模型是否完整封閉。');
-  const bolts=BP.size;if(asm&&solids.length>1){const w=new Set(own),n=covIdx.size;warnings.push(`由 ${w.size} 個零件組成腔體（共 ${solids.length} 個實體）。${bolts?'有螺栓孔對位的零件之間視為螺栓鎖合，其餘接縫視為焊接。':w.size>1?'零件之間視為全滲透焊接。':''}${n?`另有 ${n} 個零件視為門、蓋板或視窗。`:''}`);if(asm.covers.some(c=>c.win))warnings.push('門板上有視窗孔，門板強度以整塊實心板估算，會偏樂觀，請另外確認。')}
+  doorFactors(openings);
+  const bolts=BP.size;if(asm&&solids.length>1){const w=new Set(own),n=covIdx.size;warnings.push(`由 ${w.size} 個零件組成腔體（共 ${solids.length} 個實體）。${bolts?'有螺栓孔對位的零件之間視為螺栓鎖合，其餘接縫視為焊接。':w.size>1?'零件之間視為全滲透焊接。':''}${n?`另有 ${n} 個零件視為門、蓋板或視窗。`:''}`);if(openings.some(o=>o.win&&!o.win.k))warnings.push('門板上有視窗孔，但孔太靠近密封線或形狀無法計算，門板強度以整塊實心板估算，會偏樂觀，請另外確認。');if(openings.some(o=>o.win?.n>1))warnings.push('同一片門上有多個視窗：門板已計入所有窗孔，視窗玻璃只檢查跨距對厚度比最大的一片。')}
   // 厚實加工件:薄殼假設(厚/跨距 < 1/10)不成立時提醒
   {const m=faces.filter(f=>f.main&&f.t0),A=m.reduce((x,f)=>x+f.area,0),q=m.reduce((x,f)=>x+f.area*f.t0/Math.max(1,f.R?Math.min(2*f.R,1e9):[0,1,2].map(k=>f.hi[k]-f.lo[k]).sort((a,b)=>b-a)[1]),0)/(A||1);thick=q>.1?Math.round(q*100)/100:0;if(thick)warnings.push(`壁厚約為跨距的 ${Math.round(thick*100)}%，屬於厚實加工件。本工具用薄殼模型，厚壁的應力只能當參考（通常強度餘裕很大，重點改看蓋板、視窗與抽氣）。`)}
   if(!asm&&best&&solids.length>1)warnings.push(`組合件共 ${solids.length} 個實體：以「${src.name||'主體'}」為腔體，其餘視為蓋板/附件(有蓋住開口者已量取厚度)。`);

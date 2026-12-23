@@ -46,14 +46,14 @@ export function tidy(s,set,solids,D,R={},base=-1){
   for(let it=0;it<5;it++){link();let c=0;const by=new Map();for(const g of G.values()){if(!by.has(own[g.id]))by.set(own[g.id],[]);by.get(own[g.id]).push(g)}
     for(const[si,L]of by){const role=R[si],force=role==='cover'||role==='glass'||(!role&&base>=0&&si!==base&&L.length===1&&L[0].flat);if(role==='wall')continue;const m=L.slice().sort((a,b)=>b.A-a.A)[0];if(!role&&m.flat){const o=mul(m.n,-1),w={n:o,W0:dot(get(P,T[3*m.ts[0]]),o)+th(m),lo:m.lo,hi:m.hi};if(bars(solids[si],w).length||loose(solids,si,w))continue}if(!force&&(!m.flat||L.some(g=>g!==m&&g.A>m.A*.01&&!(g.flat&&dot(g.n,m.n)>.999))))continue;const nb=new Set();for(const g of L)for(const o of g.nb)if(own[o.id]!==si)nb.add(o);if(!nb.size)continue;
       if(!force&&[...nb].some(o=>{const[a,b]=ext(o,m.n);return b-a>lim}))continue; // 相鄰面很深:是腔體端板,不是蓋
-      const b=dot(get(P,T[3*m.ts[0]]),m.n),tk=th(m);if(force||tk<=Math.min(150,D*.15))covers.push({solid:si,A:m.A,n:mul(m.n,-1),t:Math.round(tk*100)/100,at:b,lo:m.lo.slice(),hi:m.hi.slice()});for(const g of L)G.delete(g.id);
+      const b=dot(get(P,T[3*m.ts[0]]),m.n),tk=th(m);if(force||tk<=Math.min(150,D*.15))covers.push({solid:si,A:m.A,n:mul(m.n,-1),t:Math.round(tk*100)/100,at:b,lo:m.lo.slice(),hi:m.hi.slice(),pv:m.ts.flatMap(t=>[0,1,2].map(j=>get(P,T[3*t+j])))});for(const g of L)G.delete(g.id);
       for(const o of nb){const[p,q]=ext(o,m.n);if(q-p<=lim&&(Math.abs(dot(o.n,m.n))<.2||!o.flat))G.delete(o.id)}c++}
     if(!c)break}
   link();trim();boss();link();
   // 只留最大的連通壁面
   {let best=null;const seen=new Set();for(const g of G.values())if(!seen.has(g)){const st=[g],L=[];seen.add(g);let A=0;while(st.length){const x=st.pop();L.push(x);A+=x.A;for(const y of x.nb)if(!seen.has(y)&&G.has(y.id)){seen.add(y);st.push(y)}}if(!best||A>best.A)best={A,L}}const ok=new Set(best.L);for(const g of[...G.values()])if(!ok.has(g))G.delete(g.id)}
   // 門上視窗:蓋板可見範圍落在另一個蓋板上
-  for(const c of covers)for(const d of covers)if(c!==d&&dot(c.n,d.n)>.99&&c.at<d.at-.5&&Math.abs(c.at-(d.at-d.t))<2){c.on=d;const s=c.hi.map((x,k)=>x-c.lo[k]).sort((a,b)=>b-a);d.win={t:c.t,a:Math.round(s[0]),b:Math.round(s[1]),round:Math.abs(s[0]-s[1])<2&&c.A<s[0]*s[1]*.86}}
+  for(const c of covers)for(const d of covers)if(c!==d&&dot(c.n,d.n)>.99&&c.at<d.at-.5&&Math.abs(c.at-(d.at-d.t))<2){c.on=d;const s=c.hi.map((x,k)=>x-c.lo[k]).sort((a,b)=>b-a);const w={t:c.t,a:Math.round(s[0]),b:Math.round(s[1]),round:Math.abs(s[0]-s[1])<2&&c.A<s[0]*s[1]*.86};(d.wins??=[]).push({pv:c.pv,A:c.A,round:w.round});d.nwin=(d.nwin||0)+1;if(!d.win||w.b/w.t>d.win.b/d.win.t)d.win=w}
   // 合併共平面相鄰板
   link();const par=new Map([...G.keys()].map(k=>[k,k])),find=k=>{while(par.get(k)!==k)k=par.get(k);return k};
   for(const g of G.values())for(const o of g.nb)if(g.flat&&o.flat&&dot(g.n,o.n)>.9999&&own[g.id]===own[o.id]&&Math.abs(th(g)-th(o))<.3)par.set(find(g.id),find(o.id));
