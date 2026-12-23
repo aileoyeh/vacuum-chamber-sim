@@ -1,0 +1,665 @@
+[
+ {
+  "id": "16_bent_sheet_corner_angles",
+  "solids": 11,
+  "ms_read": 914,
+  "ms_recognise": 564,
+  "warnings": [
+   "由 4 個零件組成腔體（共 11 個實體）。有螺栓孔對位的零件之間視為螺栓鎖合，其餘接縫視為焊接。另有 1 個零件視為門、蓋板或視窗。"
+  ],
+  "volume": {
+   "key": 84,
+   "got": 84,
+   "err_pct": 0,
+   "ok": true
+  },
+  "openings": {
+   "key": 3,
+   "got": 3,
+   "missing": [],
+   "extra": [],
+   "cover_wrong": [],
+   "ok": true
+  },
+  "thickness": {
+   "n": 5,
+   "of": 5,
+   "wrong": [],
+   "ok": true
+  },
+  "ribs": {
+   "key": 0,
+   "located": 0,
+   "size_ok": 0,
+   "section_ok": 0,
+   "lost": [],
+   "phantom": [],
+   "ok": true
+  },
+  "roles": {
+   "ok_n": 11,
+   "of": 11,
+   "unknown_names": 0,
+   "wrong": {},
+   "ok": true
+  },
+  "fem": {
+   "hand_wall": 401.7,
+   "wall": 390.5,
+   "wall_p99": 361,
+   "ratio": 0.9,
+   "rib": 83.1,
+   "hand_rib": null,
+   "nozzle": 0,
+   "defl": 5.57,
+   "hand_defl": 4.147,
+   "lambda": 10.9,
+   "hand_lambda": null,
+   "elems": 9212,
+   "ms": 5107,
+   "ok": true
+  },
+  "verdict": {
+   "key": false,
+   "got": false,
+   "ok": true
+  }
+ },
+ {
+  "id": "17_bolted_aluminium_plates",
+  "solids": 10,
+  "ms_read": 1114,
+  "ms_recognise": 1177,
+  "warnings": [
+   "由 3 個零件組成腔體（共 10 個實體）。有螺栓孔對位的零件之間視為螺栓鎖合，其餘接縫視為焊接。",
+   "有 3 個大型板件沒有接到腔體：「side_L」350×300×30、「front_door」460×300×30、「base」460×410×30。可能是零件間隙超過 1.5 mm 或位置不對，請檢查容積與開口是否正確。"
+  ],
+  "volume": {
+   "key": 42,
+   "got": 21.11,
+   "err_pct": 49.7,
+   "ok": false
+  },
+  "openings": {
+   "key": 4,
+   "got": 4,
+   "missing": [
+    "door 400x300"
+   ],
+   "extra": [
+    "401x400"
+   ],
+   "cover_wrong": [],
+   "ok": false
+  },
+  "thickness": {
+   "n": 3,
+   "of": 5,
+   "wrong": [
+    {
+     "face": "bottom",
+     "key": 30,
+     "got": null,
+     "ok": false
+    },
+    {
+     "face": "left",
+     "key": 30,
+     "got": null,
+     "ok": false
+    }
+   ],
+   "ok": false
+  },
+  "ribs": {
+   "key": 0,
+   "located": 0,
+   "size_ok": 0,
+   "section_ok": 0,
+   "lost": [],
+   "phantom": [],
+   "ok": true
+  },
+  "roles": {
+   "ok_n": 7,
+   "of": 10,
+   "unknown_names": 0,
+   "wrong": {
+    "side_L: wall→extra": 1,
+    "front_door: cover→extra": 1,
+    "base: wall→extra": 1
+   },
+   "ok": false
+  },
+  "fem": {
+   "hand_wall": 4.8,
+   "wall": 4.8,
+   "wall_p99": 6,
+   "ratio": 1.26,
+   "rib": 0,
+   "hand_rib": null,
+   "nozzle": 1.5,
+   "defl": 0.029,
+   "hand_defl": 0.047,
+   "lambda": 1372.2,
+   "hand_lambda": null,
+   "elems": 11236,
+   "ms": 5568,
+   "ok": true
+  },
+  "verdict": {
+   "key": true,
+   "got": true,
+   "ok": true
+  }
+ },
+ {
+  "id": "18_three_window_box",
+  "solids": 18,
+  "ms_read": 1736,
+  "ms_recognise": 1516,
+  "warnings": [
+   "由 6 個零件組成腔體（共 18 個實體）。有螺栓孔對位的零件之間視為螺栓鎖合，其餘接縫視為焊接。另有 1 個零件視為門、蓋板或視窗。",
+   "有 3 個長型零件貼在腔壁外側，但沒有轉成肋材，強度計算不含它們：「window_frame_L」330×280×18、「window_frame_R」330×280×18、「window_frame_F」330×280×18。若是補強件，請自行在該板面新增相當的肋材。",
+   "有 9 個大型板件沒有接到腔體：「window_frame_L」330×280×18、「glass_L」280×230×20、「clamp_L」330×280×26、「window_frame_R」330×280×18 等 9 件。可能是零件間隙超過 1.5 mm 或位置不對，請檢查容積與開口是否正確。"
+  ],
+  "volume": {
+   "key": 91.12,
+   "got": 91.99,
+   "err_pct": 0,
+   "ok": true
+  },
+  "openings": {
+   "key": 6,
+   "got": 6,
+   "missing": [],
+   "extra": [],
+   "cover_wrong": [
+    "window L cover none≠20",
+    "window R cover none≠8",
+    "window F cover none≠20"
+   ],
+   "ok": false
+  },
+  "thickness": {
+   "n": 5,
+   "of": 5,
+   "wrong": [],
+   "ok": true
+  },
+  "ribs": {
+   "key": 0,
+   "located": 0,
+   "size_ok": 0,
+   "section_ok": 0,
+   "lost": [],
+   "phantom": [],
+   "ok": true
+  },
+  "roles": {
+   "ok_n": 12,
+   "of": 18,
+   "unknown_names": 0,
+   "wrong": {
+    "window_frame_L: nozzle→extra": 1,
+    "glass_L: window→extra": 1,
+    "window_frame_R: nozzle→extra": 1,
+    "glass_R: window→extra": 1,
+    "window_frame_F: nozzle→extra": 1,
+    "glass_F: window→extra": 1
+   },
+   "ok": false
+  },
+  "fem": {
+   "hand_wall": 63.2,
+   "wall": 58.5,
+   "wall_p99": 61.2,
+   "ratio": 0.97,
+   "rib": 29.3,
+   "hand_rib": null,
+   "nozzle": 110,
+   "defl": 0.465,
+   "hand_defl": 0.297,
+   "lambda": 188.3,
+   "hand_lambda": null,
+   "elems": 9848,
+   "ms": 4724,
+   "ok": true
+  },
+  "verdict": {
+   "key": true,
+   "got": true,
+   "ok": true
+  }
+ },
+ {
+  "id": "19_chamber_in_machine_frame",
+  "solids": 33,
+  "ms_read": 1891,
+  "ms_recognise": 952,
+  "warnings": [
+   "由 12 個零件組成腔體（共 33 個實體）。有螺栓孔對位的零件之間視為螺栓鎖合，其餘接縫視為焊接。另有 3 個零件視為門、蓋板或視窗。",
+   "腔內有 7 個零件不算腔壁也不計強度：「chamber」520×500×465、「chamber_door」490×440×20、「extrusion_04」720×40×40、「extrusion_09」720×40×40 等 7 件。",
+   "有 2 個大型板件沒有接到腔體：「cover_front_low」906×600×3、「cover_front_door」906×757×3。可能是零件間隙超過 1.5 mm 或位置不對，請檢查容積與開口是否正確。"
+  ],
+  "volume": {
+   "key": 58.8,
+   "got": 875.76,
+   "err_pct": 1368.9,
+   "ok": false
+  },
+  "openings": {
+   "key": 3,
+   "got": 10,
+   "missing": [
+    "pump Ø100",
+    "gauge Ø24",
+    "door 400x350"
+   ],
+   "extra": [
+    "744x8",
+    "1280x720 cover3",
+    "844x8",
+    "1320x820",
+    "820x24",
+    "844x8",
+    "1280x820 cover3",
+    "820x720",
+    "744x8",
+    "1280x720 cover3"
+   ],
+   "cover_wrong": [],
+   "ok": false
+  },
+  "thickness": {
+   "n": 0,
+   "of": 5,
+   "wrong": [
+    {
+     "face": "top",
+     "key": 10,
+     "got": 3,
+     "ok": false
+    },
+    {
+     "face": "bottom",
+     "key": 10,
+     "got": null,
+     "ok": false
+    },
+    {
+     "face": "left",
+     "key": 10,
+     "got": null,
+     "ok": false
+    },
+    {
+     "face": "right",
+     "key": 10,
+     "got": null,
+     "ok": false
+    },
+    {
+     "face": "back",
+     "key": 10,
+     "got": null,
+     "ok": false
+    }
+   ],
+   "ok": false
+  },
+  "ribs": {
+   "key": 4,
+   "located": 0,
+   "size_ok": 0,
+   "section_ok": 0,
+   "lost": [
+    "right Z=-60",
+    "right Z=60",
+    "left Z=-60",
+    "left Z=60"
+   ],
+   "phantom": [],
+   "ok": false
+  },
+  "roles": {
+   "ok_n": 16,
+   "of": 33,
+   "unknown_names": 0,
+   "wrong": {
+    "chamber: wall→extra": 1,
+    "chamber_door: cover→extra": 1,
+    "extrusion_01: accessory→wall": 1,
+    "extrusion_02: accessory→wall": 1,
+    "extrusion_03: accessory→wall": 1,
+    "extrusion_05: accessory→wall": 1,
+    "extrusion_06: accessory→wall": 1,
+    "extrusion_07: accessory→wall": 1,
+    "extrusion_08: accessory→wall": 1,
+    "extrusion_10: accessory→wall": 1,
+    "extrusion_11: accessory→wall": 1,
+    "extrusion_13: accessory→wall": 1,
+    "extrusion_14: accessory→wall": 1,
+    "cover_L: accessory→cover": 1,
+    "cover_R: accessory→cover": 1,
+    "cover_rear: accessory→cover": 1,
+    "cover_top: accessory→wall": 1
+   },
+   "ok": false
+  },
+  "fem": {
+   "hand_wall": 49.9,
+   "wall": 5632,
+   "wall_p99": 1641.5,
+   "ratio": 32.9,
+   "rib": 0,
+   "hand_rib": null,
+   "nozzle": 0,
+   "defl": 109.888,
+   "hand_defl": 0.185,
+   "lambda": 0.3,
+   "hand_lambda": null,
+   "elems": 26288,
+   "ms": 19854,
+   "ok": false
+  },
+  "verdict": {
+   "key": true,
+   "got": false,
+   "ok": false
+  }
+ },
+ {
+  "id": "20_vertical_cyl_thin_lid",
+  "solids": 16,
+  "ms_read": 1023,
+  "ms_recognise": 884,
+  "warnings": [
+   "由 3 個零件組成腔體（共 16 個實體）。有螺栓孔對位的零件之間視為螺栓鎖合，其餘接縫視為焊接。另有 1 個零件視為門、蓋板或視窗。",
+   "外部肋條已轉成 1 組可修改的肋材（獨立零件 3 支，與板一體 0 道）。"
+  ],
+  "volume": {
+   "key": 226.19,
+   "got": 228.04,
+   "err_pct": 0,
+   "ok": true
+  },
+  "openings": {
+   "key": 4,
+   "got": 18,
+   "missing": [],
+   "extra": [
+    "92x18",
+    "6x4",
+    "6x5",
+    "8x6",
+    "7x5",
+    "7x5",
+    "6x5",
+    "6x5",
+    "6x3",
+    "6x4",
+    "6x4",
+    "87x7",
+    "6x4",
+    "6x3"
+   ],
+   "cover_wrong": [],
+   "ok": false
+  },
+  "thickness": {
+   "n": 2,
+   "of": 2,
+   "wrong": [],
+   "ok": true
+  },
+  "ribs": {
+   "key": 3,
+   "located": 3,
+   "size_ok": 3,
+   "section_ok": 3,
+   "lost": [],
+   "phantom": [],
+   "ok": true
+  },
+  "roles": {
+   "ok_n": 16,
+   "of": 16,
+   "unknown_names": 0,
+   "wrong": {},
+   "ok": true
+  },
+  "fem": {
+   "hand_wall": 33.6,
+   "wall": 107.9,
+   "wall_p99": 33.4,
+   "ratio": 0.99,
+   "rib": 2.9,
+   "hand_rib": null,
+   "nozzle": 38.9,
+   "defl": 0.166,
+   "hand_defl": 0.2,
+   "lambda": 79,
+   "hand_lambda": 64.1,
+   "elems": 11484,
+   "ms": 6647,
+   "ok": true
+  },
+  "verdict": {
+   "key": true,
+   "got": true,
+   "ok": true
+  }
+ },
+ {
+  "id": "21_turbo_boss_pad",
+  "solids": 24,
+  "ms_read": 1122,
+  "ms_recognise": 754,
+  "warnings": [
+   "由 6 個零件組成腔體（共 24 個實體）。有螺栓孔對位的零件之間視為螺栓鎖合，其餘接縫視為焊接。另有 1 個零件視為門、蓋板或視窗。",
+   "外部肋條已轉成 3 組可修改的肋材（獨立零件 14 支，與板一體 0 道）。"
+  ],
+  "volume": {
+   "key": 260.4,
+   "got": 260.4,
+   "err_pct": 0,
+   "ok": true
+  },
+  "openings": {
+   "key": 3,
+   "got": 3,
+   "missing": [],
+   "extra": [],
+   "cover_wrong": [],
+   "ok": true
+  },
+  "thickness": {
+   "n": 5,
+   "of": 5,
+   "wrong": [],
+   "ok": true
+  },
+  "ribs": {
+   "key": 14,
+   "located": 14,
+   "size_ok": 14,
+   "section_ok": 14,
+   "lost": [],
+   "phantom": [],
+   "ok": true
+  },
+  "roles": {
+   "ok_n": 24,
+   "of": 24,
+   "unknown_names": 0,
+   "wrong": {},
+   "ok": true
+  },
+  "fem": {
+   "hand_wall": 71.8,
+   "wall": 88.2,
+   "wall_p99": 71.9,
+   "ratio": 1,
+   "rib": 85.5,
+   "hand_rib": null,
+   "nozzle": 0,
+   "defl": 0.68,
+   "hand_defl": 0.428,
+   "lambda": 91.5,
+   "hand_lambda": null,
+   "elems": 11908,
+   "ms": 5780,
+   "ok": true
+  },
+  "verdict": {
+   "key": true,
+   "got": true,
+   "ok": true
+  }
+ },
+ {
+  "id": "22_square_tube_uneven_ribs",
+  "solids": 23,
+  "ms_read": 1586,
+  "ms_recognise": 979,
+  "warnings": [
+   "由 7 個零件組成腔體（共 23 個實體）。有螺栓孔對位的零件之間視為螺栓鎖合，其餘接縫視為焊接。另有 1 個零件視為門、蓋板或視窗。",
+   "外部肋條已轉成 5 組可修改的肋材（獨立零件 14 支，與板一體 0 道）。",
+   "肋材斷面換算：方管 以等效 T 型 腹板 37×6、翼板 38×3.1 計算（兩側腹板厚度合併，貼壁側翼板不計，略偏保守） ×10；方管 以等效 T 型 腹板 37×6、翼板 38×3 計算（兩側腹板厚度合併，貼壁側翼板不計，略偏保守） ×4。"
+  ],
+  "volume": {
+   "key": 250,
+   "got": 250.92,
+   "err_pct": 0,
+   "ok": true
+  },
+  "openings": {
+   "key": 3,
+   "got": 3,
+   "missing": [],
+   "extra": [],
+   "cover_wrong": [],
+   "ok": true
+  },
+  "thickness": {
+   "n": 5,
+   "of": 5,
+   "wrong": [],
+   "ok": true
+  },
+  "ribs": {
+   "key": 14,
+   "located": 14,
+   "size_ok": 14,
+   "section_ok": 14,
+   "lost": [],
+   "phantom": [],
+   "ok": true
+  },
+  "roles": {
+   "ok_n": 23,
+   "of": 23,
+   "unknown_names": 0,
+   "wrong": {},
+   "ok": true
+  },
+  "fem": {
+   "hand_wall": 103.4,
+   "wall": 175.4,
+   "wall_p99": 124,
+   "ratio": 1.2,
+   "rib": 225.7,
+   "hand_rib": 134.376,
+   "nozzle": 36.2,
+   "defl": 1.763,
+   "hand_defl": 0.435,
+   "lambda": 32.3,
+   "hand_lambda": null,
+   "elems": 14976,
+   "ms": 7013,
+   "ok": true
+  },
+  "verdict": {
+   "key": true,
+   "got": false,
+   "ok": false
+  }
+ },
+ {
+  "id": "23_flat_list_no_names",
+  "solids": 48,
+  "ms_read": 1937,
+  "ms_recognise": 972,
+  "warnings": [
+   "由 9 個零件組成腔體（共 48 個實體）。有螺栓孔對位的零件之間視為螺栓鎖合，其餘接縫視為焊接。另有 1 個零件視為門、蓋板或視窗。",
+   "外部肋條已轉成 3 組可修改的肋材（獨立零件 10 支，與板一體 0 道）。"
+  ],
+  "volume": {
+   "key": 124.8,
+   "got": 130.23,
+   "err_pct": 2.7,
+   "ok": false
+  },
+  "openings": {
+   "key": 3,
+   "got": 2,
+   "missing": [
+    "pump Ø150",
+    "door 600x400"
+   ],
+   "extra": [
+    "Ø120 cover15"
+   ],
+   "cover_wrong": [],
+   "ok": false
+  },
+  "thickness": {
+   "n": 5,
+   "of": 5,
+   "wrong": [],
+   "ok": true
+  },
+  "ribs": {
+   "key": 10,
+   "located": 10,
+   "size_ok": 10,
+   "section_ok": 10,
+   "lost": [],
+   "phantom": [],
+   "ok": true
+  },
+  "roles": {
+   "ok_n": 45,
+   "of": 48,
+   "unknown_names": 0,
+   "wrong": {
+    "SOLID-0028: window→cover": 1,
+    "SOLID-0038: accessory→wall": 1,
+    "SOLID-0041: cover→wall": 1
+   },
+   "ok": false
+  },
+  "fem": {
+   "hand_wall": 67.6,
+   "wall": 75.4,
+   "wall_p99": 67.6,
+   "ratio": 1,
+   "rib": 70.5,
+   "hand_rib": 87.869,
+   "nozzle": 0,
+   "defl": 0.324,
+   "hand_defl": 0.169,
+   "lambda": 103.2,
+   "hand_lambda": null,
+   "elems": 9588,
+   "ms": 4932,
+   "ok": true
+  },
+  "verdict": {
+   "key": true,
+   "got": true,
+   "ok": true
+  }
+ }
+]
