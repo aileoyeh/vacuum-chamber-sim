@@ -1,0 +1,218 @@
+[
+ {
+  "id": "24_plate_chamber_open_frame",
+  "solids": 32,
+  "ms_read": 1399,
+  "ms_recognise": 2723,
+  "warnings": [
+   "由 5 個零件組成腔體（共 32 個實體）。有螺栓孔對位的零件之間視為螺栓鎖合，其餘接縫視為焊接。另有 2 個零件視為門、蓋板或視窗。",
+   "外部肋條已轉成 1 組可修改的肋材（獨立零件 2 支，與板一體 0 道）。",
+   "肋材斷面換算：方管 以等效 T 型 腹板 47×6、翼板 50×3 計算（兩側腹板厚度合併，貼壁側翼板不計，略偏保守） ×2。"
+  ],
+  "volume": {
+   "key": 100,
+   "got": 100,
+   "err_pct": 0,
+   "ok": true
+  },
+  "openings": {
+   "key": 4,
+   "got": 4,
+   "missing": [],
+   "extra": [],
+   "cover_wrong": [],
+   "ok": true
+  },
+  "thickness": {
+   "n": 5,
+   "of": 5,
+   "wrong": [],
+   "ok": true
+  },
+  "ribs": {
+   "key": 0,
+   "located": 0,
+   "size_ok": 0,
+   "section_ok": 0,
+   "lost": [],
+   "phantom": [
+    "Y=-200 h47 t6",
+    "Y=200 h47 t6"
+   ],
+   "ok": false
+  },
+  "roles": {
+   "ok_n": 30,
+   "of": 32,
+   "unknown_names": 0,
+   "wrong": {
+    "cross_-1: accessory→rib": 1,
+    "cross_1: accessory→rib": 1
+   },
+   "ok": false
+  },
+  "fem": {
+   "hand_wall": 78,
+   "wall": 56.8,
+   "wall_p99": 62.2,
+   "ratio": 0.8,
+   "rib": 33.7,
+   "hand_rib": null,
+   "nozzle": 0,
+   "defl": 0.397,
+   "hand_defl": 0.453,
+   "lambda": 140.2,
+   "hand_lambda": null,
+   "elems": 9296,
+   "ms": 4734,
+   "ok": true
+  },
+  "verdict": {
+   "key": true,
+   "got": true,
+   "ok": true
+  }
+ },
+ {
+  "id": "25_acrylic_door_bolted_box",
+  "solids": 12,
+  "ms_read": 584,
+  "ms_recognise": 402,
+  "warnings": [
+   "由 6 個零件組成腔體（共 12 個實體）。有螺栓孔對位的零件之間視為螺栓鎖合，其餘接縫視為焊接。"
+  ],
+  "volume": {
+   "key": 63,
+   "got": 63,
+   "err_pct": 0,
+   "ok": true
+  },
+  "openings": {
+   "key": 3,
+   "got": 2,
+   "missing": [
+    "door 450x350"
+   ],
+   "extra": [],
+   "cover_wrong": [],
+   "ok": false
+  },
+  "thickness": {
+   "n": 5,
+   "of": 5,
+   "wrong": [],
+   "ok": true
+  },
+  "ribs": {
+   "key": 0,
+   "located": 0,
+   "size_ok": 0,
+   "section_ok": 0,
+   "lost": [],
+   "phantom": [],
+   "ok": true
+  },
+  "roles": {
+   "ok_n": 11,
+   "of": 12,
+   "unknown_names": 0,
+   "wrong": {
+    "壓克力門: window→wall": 1
+   },
+   "ok": false
+  },
+  "fem": {
+   "hand_wall": 13.7,
+   "wall": 17,
+   "wall_p99": 19.7,
+   "ratio": 1.44,
+   "rib": 0,
+   "hand_rib": null,
+   "nozzle": 0,
+   "defl": 0.153,
+   "lambda": 410.8,
+   "hand_lambda": null,
+   "elems": 6056,
+   "ms": 2366,
+   "ok": true
+  },
+  "verdict": {
+   "key": true,
+   "got": true,
+   "ok": true
+  }
+ },
+ {
+  "id": "26_duct_ports_channel_ribs",
+  "solids": 17,
+  "ms_read": 979,
+  "ms_recognise": 444,
+  "warnings": [
+   "由 6 個零件組成腔體（共 17 個實體）。有螺栓孔對位的零件之間視為螺栓鎖合，其餘接縫視為焊接。",
+   "外部肋條已轉成 1 組可修改的肋材（獨立零件 4 支，與板一體 0 道）。",
+   "肋材斷面換算：槽型（開口朝板） 以等效 T 型 腹板 30×10、翼板 70×5 計算（兩側腹板厚度合併） ×4。"
+  ],
+  "volume": {
+   "key": 120,
+   "got": 120,
+   "err_pct": 0,
+   "ok": true
+  },
+  "openings": {
+   "key": 5,
+   "got": 5,
+   "missing": [],
+   "extra": [],
+   "cover_wrong": [
+    "sight glass cover none≠12.7"
+   ],
+   "ok": false
+  },
+  "thickness": {
+   "n": 6,
+   "of": 6,
+   "wrong": [],
+   "ok": true
+  },
+  "ribs": {
+   "key": 4,
+   "located": 4,
+   "size_ok": 4,
+   "section_ok": 4,
+   "lost": [],
+   "phantom": [],
+   "ok": true
+  },
+  "roles": {
+   "ok_n": 15,
+   "of": 17,
+   "unknown_names": 0,
+   "wrong": {
+    "sight_glass: window→extra": 1,
+    "sight_ring: accessory→tube": 1
+   },
+   "ok": false
+  },
+  "fem": {
+   "hand_wall": 80.6,
+   "wall": 59.6,
+   "wall_p99": 67.5,
+   "ratio": 0.84,
+   "rib": 22.6,
+   "hand_rib": null,
+   "nozzle": 0,
+   "defl": 0.59,
+   "hand_defl": 0.372,
+   "lambda": 116.5,
+   "hand_lambda": null,
+   "elems": 8000,
+   "ms": 3605,
+   "ok": true
+  },
+  "verdict": {
+   "key": true,
+   "got": true,
+   "ok": true
+  }
+ }
+]
