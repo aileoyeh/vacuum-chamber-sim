@@ -16,8 +16,12 @@ export function avoidPorts(r,skin,D,extra=[]){let lo=1e30,hi=-1e30;for(const f o
 export const clashes=(D,skin)=>D.skip?.rib?0:D.ribs.reduce((n,r)=>n+(r.on===false?0:ribClash(r,skin,D).length),0);
 /** 與主板同一片折彎的圓角(厚度要跟著走) */
 export const bends=(skin,ids)=>{const T=new Set(ids.map(i=>skin.faces[i].t0));return skin.faces.filter(f=>!f.main&&!f.tube&&f.R&&f.t0&&[...T].some(t=>Math.abs(t-f.t0)<.3)).map(f=>f.id)};
+/** 一組面裡真的在外轉角相鄰的平板對([a,b]);肋要有這種轉角,才有「相接/切角」可選 */
+const adjC=new WeakMap;export function adjacent(skin){let M=adjC.get(skin);if(M)return M;M=new Map();const v=new Map(),key=k=>[0,1,2].map(j=>Math.round(skin.P[3*k+j]*20)).join();for(let t=0;t<skin.F.length;t++)for(let j=0;j<3;j++){const k=key(skin.T[3*t+j]);if(!v.has(k))v.set(k,new Set);v.get(k).add(skin.F[t])}
+  for(const s of v.values())if(s.size>1)for(const a of s){if(!M.has(a))M.set(a,new Set);for(const b of s)if(b!==a)M.get(a).add(b)}adjC.set(skin,M);return M}
+export function corners(skin,faces){const M=adjacent(skin),L=[];faces.forEach((a,i)=>faces.slice(i+1).forEach(b=>{const p=skin.faces[a],q=skin.faces[b];if(p?.planar&&q?.planar&&M.get(a)?.has(b)&&Math.abs(p.n.reduce((s,v,k)=>s+v*q.n[k],0))<.71)L.push([a,b])}));return L}
 /** 依現況產生幾個可比較的加強方案。hint={face,rib,kind,u}:控制設計的板面(或肋材)、判定項目與利用率,有給就先針對它 */
-export function variants(D,skin,hint){hint??=D.hint;const V=[],add=(label,f)=>{const d=structuredClone(D);delete d.hint;if(f(d)!==false)V.push({label,d})};
+export function variants(D,skin,hint){hint??=D.hint;const sig=d=>JSON.stringify([d.faces,d.ribs,d.skip,d.weld]),seen=new Set([sig(D)]),V=[],add=(label,f)=>{const d=structuredClone(D);delete d.hint;if(f(d)===false)return;const k=sig(d);if(seen.has(k))return;seen.add(k);V.push({label,d})};
   const mains=skin.faces.filter(f=>f.main&&!f.tube),tm=Math.min(...mains.map(f=>D.faces[f.id].t)),thin=mains.filter(f=>D.faces[f.id].t<=tm*1.6).map(f=>f.id),R=D.skip?.rib?[]:D.ribs.filter(r=>r.on!==false);
   const thick=(d,n)=>[...thin,...bends(skin,thin)].forEach(i=>d.faces[i].t=up(d.faces[i].t,n)),high=(d,k)=>d.ribs.forEach(r=>{r.h=r5(r.h*k);if(r.h/r.t>8)r.t=Math.ceil(r.h/8)}),
    more=d=>{let c=0;d.ribs.forEach(r=>{if(r.on===false)return;const p=ribPositions(r,skin.faces).sort((a,b)=>a-b);if(!r.pos){const q={...r,count:r.count+1};if(q.sp>0)q.sp=Math.round(q.sp*(q.count-2)/(q.count-1));if(!ribClash(q,skin,d).length){Object.assign(r,q);c++;return}}
@@ -27,7 +31,7 @@ export function variants(D,skin,hint){hint??=D.hint;const V=[],add=(label,f)=>{c
   // 控制設計的板:依利用率估需要的厚度(變形∝1/t³、應力∝1/t²)
   const gf=skin.faces[hint?.face],G=gf?.main&&!gf.tube?gf:null,need=(t,u=hint.u,kind=hint.kind)=>{const x=Math.max(1.05,(u||1.3)*1.1),k=Math.min(2,x**(kind==='defl'?1/3:1/2));return STDT.find(q=>q>=t*k&&q>t+.05)??Math.ceil(t*k)};
   const off=f=>Math.hypot(...f.c.map((v,k)=>(v-G.c[k])*(1-Math.abs(G.n[k]))));
-  const opp=G&&mains.filter(f=>f.id!==G.id&&f.planar&&G.planar&&f.n.reduce((s,v,k)=>s+v*G.n[k],0)<-.9).sort((a,b)=>off(a)-off(b))[0];
+  const opp=G&&mains.filter(f=>f.id!==G.id&&D.faces[f.id].t<need(D.faces[G.id].t)-.05&&f.planar&&G.planar&&f.n.reduce((s,v,k)=>s+v*G.n[k],0)<-.9).sort((a,b)=>off(a)-off(b))[0];
   // 折彎件的平面與圓角是同一片板,只能整片一起換厚度
   const bd=G?bends(skin,[G.id]):[],sheet=bd.length?[...mains.filter(f=>f.t0&&Math.abs(f.t0-G.t0)<.3).map(f=>f.id),...bd]:null;
   const pl=(d,both)=>{for(const i of sheet||[G.id,...(both&&opp?[opp.id]:[])])d.faces[i].t=Math.max(d.faces[i].t,need(D.faces[G.id].t))};
@@ -44,8 +48,10 @@ export function variants(D,skin,hint){hint??=D.hint;const V=[],add=(label,f)=>{c
 export function odd(p,v,D,skin){const a=p.split('/');if(typeof v!=='number')return'';
   if(a[0]==='faces'){const t0=skin.faces[+a[1]]?.t0;if(t0&&(v>t0*3||v<t0/3))return`和 STEP 量到的 ${t0} mm 差很多，請確認單位是 mm`;if(v<1.5)return'低於 1.5 mm 很難焊接且容易挫曲'}
   if(a[0]==='ribs'){const r=D.ribs[+a[1]];if(!r)return'';if(a[2]==='h'&&v>r.t*12||a[2]==='t'&&r.h>v*12)return'肋高超過肋厚 12 倍，肋本身容易側向挫曲';if(a[2]==='t'){const t=Math.max(...r.faces.map(f=>D.faces[f]?.t||0));if(v>t*2.5)return'肋比板厚很多，焊接容易變形'}if(a[2]==='off'&&ribPositions(r,skin.faces).length<(r.pos?.length||r.count))return'偏移後有肋超出板面，超出的肋不會列入計算'}
-  if(a[0]==='weld'&&a.at(-1)==='leg'&&v>Math.min(...skin.faces.filter(f=>f.main).map(f=>D.faces[f.id].t)))return'焊腳大於板厚，容易燒穿或變形';
+  if(a[0]==='weld'&&a.at(-1)==='leg'){const T=fs=>Math.min(...fs.map(f=>D.faces[f.id].t)),pl=T(skin.faces.filter(f=>f.main&&!f.tube)),R=D.ribs.filter(r=>r.on!==false);
+    if(a[1]==='nozzle'){const t=Math.min(T(skin.faces.filter(f=>f.tube)),...D.extra.map(e=>e.tw));return v>t*2?`焊腳超過管壁（${fmt(t)} mm）的 2 倍，容易燒穿或變形`:''}
+    if(v>(a[1]==='rib'&&R.length?Math.min(T(skin.faces.filter(f=>R.some(r=>r.faces.includes(f.id)))),...R.map(r=>r.t)):pl))return'焊腳大於板厚，容易燒穿或變形'}
   if(a[0]==='pump'&&a[1]==='segs'&&a[3]==='d'){const i=D.ports.findIndex(q=>q.type==='pump'),d=i>=0?D.ports[i].di||skin.openings[i].d:0;if(d&&v<d*.6)return'比抽氣口小很多，會成為瓶頸'}
   if(p==='press/atm'&&v>111500)return'高於一大氣壓，請確認是否要模擬加壓測試';if(p==='press/target'&&v>1e4)return'這個目標接近大氣壓，請確認單位是 Pa';return''}
 /** 錯誤訊息 → 原因與可以做的事 */
-export function explain(m){const L=[[/未連接|奇異/,'模型有沒接上的部分','通常是零件角色判錯，或肋材沒有貼到板面。',['parts','rib']],[/封閉|封不起來|組不出/,'找不到封閉的腔體','請把構成腔體的板件都指定為「腔壁」。',['parts']],[/切入壁面|抽氣口/,'接管位置放不進去','把接管移離轉角、肋材或其他開口，或改小一號。',['port']],[/記憶體|memory|allocation/i,'模型太大','先把網格精度改成「快速」，或把附件設為忽略。',['mesh']],[/讀取|STEP/,'檔案讀不進來','請從 CAD 重新匯出 AP214 或 AP242 的實體（不是曲面或網格）。',[]]];const x=L.find(l=>l[0].test(m));return x?{t:x[1],d:x[2],go:x[3],m}:{t:'計算沒有完成',d:'可以先復原上一步，或把網格改成「快速」再試一次。',go:['undo','mesh'],m}}
+export function explain(m,open){const L=[[/未連接|奇異/,'模型有沒接上的部分','通常是零件角色判錯，或肋材沒有貼到板面。',['parts','rib']],[/封閉|封不起來|組不出/,'找不到封閉的腔體','請把構成腔體的板件都指定為「腔壁」。',['parts']],[/切入壁面|抽氣口/,'接管位置放不進去','把接管移離轉角、肋材或其他開口，或改小一號。',['port']],[/記憶體|memory|allocation/i,'模型太大','先把網格精度改成「快速」，或把附件設為忽略。',['mesh']],[/讀取|STEP/,'檔案讀不進來','請從 CAD 重新匯出 AP214 或 AP242 的實體（不是曲面或網格）。',[]]];const x=L.find(l=>l[0].test(m));if(open&&(!x||x[3][0]==='mesh'&&!/記憶體|memory|allocation/i.test(m)||/讀取|STEP/.test(m)))return{t:'檔案沒有開啟',d:'檔案可能不完整（沒有下載完或傳輸中斷），或不是實體模型。請確認檔案能在 CAD 開啟，再重新匯出 AP214 或 AP242 的實體。',go:[],m};return x?{t:x[1],d:x[2],go:x[3],m}:{t:'計算沒有完成',d:'可以先復原上一步，或把網格改成「快速」再試一次。',go:['undo','mesh'],m}}
