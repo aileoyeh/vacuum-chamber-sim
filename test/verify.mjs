@@ -23,6 +23,13 @@ for(const[nm,cl]of[['固定邊',1],['簡支邊',0]]){const a=500,t=10,p=.101325,
   chk('門板壓力移到開口邊 合力',F[1],p*520*520,1e-6);chk('門板壓力移到開口邊 合力矩(歸一)',1+Math.hypot(...M)/(p*520**3),1,1e-6);
   const r=solveShell(m,mat,p,{buckling:false}),at=(x,k)=>{let b=1e9,o;for(let e=0;e<m.R.length;e++)if(m.regions[m.R[e]].type==='wall')for(let j=0;j<3;j++){const v=m.T[3*e+j],d=Math.hypot(m.P[3*v]-x[0],m.P[3*v+1]-x[1],m.P[3*v+2]-x[2]);if(d<b){b=d;o=k?Math.max(r.sOut[3*e+j],r.sIn[3*e+j]):r.U[3*v]}}return o};
   chk('密封門方盒 開口邊內縮',at([-260,0,0])-at([260,0,0]),.3165,.03);chk('密封門方盒 側壁中央應力',at([260,255,0],1),11.84,.04);chk('密封門方盒 背板中央應力',at([0,510,0],1),9.81,.04)}
+{ // 焊道:手算值與型式排序
+  const{weldEval,MATERIALS}=await import('../web/js/rules.js'),M=MATERIALS.sus304,S=205/1.5,u=(Q,cfg,t=10,x={})=>weldEval({nodes:[0],Q,...x},{leg:5,eff:1,ratio:.5,...cfg},t,M).max,a=.707*5;
+  chk('全滲透 純膜 N/t = S',u([10*S,0,0,0],{type:'full'}),1,1e-3);chk('全滲透 純彎 6M/t² = 1.5S',u([0,0,0,1.5*S*100/6],{type:'full'}),1,1e-3);chk('雙面角焊 0.55S×焊腳面積',u([.55*S*10,0,0,0],{type:'fillet2'}),1,1e-3);
+  chk('單面角焊 彎矩 6M/a²',u([0,0,0,300],{type:'fillet1'}),6*300/a**2/(.55/.707*S),1e-3);chk('單面角焊 偏心 N',u([50,0,0,0],{type:'fillet1'}),(50/a+6*50*(5+5/3)/a**2)/(.55/.707*S),1e-3);
+  chk('接管根部 二次彎矩(板端 3S)',u([0,0,0,3*S*100/6],{type:'full'},10,{sec:true}),1,1e-3);
+  let bad=0,seed=1;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;for(let i=0;i<4000;i++){const Q=[rnd()*800,rnd()*200,rnd()*400,rnd()*3000],t=2+rnd()*18,x={sec:rnd()<.3},L=['full','fillet2','stitch'].map(type=>u(Q,{type},t,x));if(L[0]>L[1]+1e-6||L[1]>L[2]+1e-6||L[1]>u(Q,{type:'fillet1'},t,x)+1e-6)bad++}
+  if(bad)fail++;console.log(`${bad?'FAIL':'PASS'}  焊道型式排序(全滲透 ≤ 雙面角焊 ≤ 間斷/單面):違反 ${bad}/4000`)}
 { // 抽氣:定速、無出氣 → 指數下降
   const{pumpdown}=await import('../web/js/rules.js');const r=pumpdown({V:100,A:0},{S1:36,ult1:0,hv:false,dPort:1e4,lPort:1,dPipe:1e4,lPipe:0,leak:0,q:0,target:100},101325);chk('抽氣時間 (V/S)ln(P0/P1)',r.tTarget,100/10*Math.log(1013.25),.03)}
 { // 開窗孔的門板:同心圓孔有閉合解(簡支外緣、孔邊承受視窗反力);方孔以 CalculiX S6 薄板(t=4,b=500)為獨立對照

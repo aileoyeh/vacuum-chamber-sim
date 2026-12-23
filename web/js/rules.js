@@ -20,12 +20,17 @@ const STD=[3,4,5,6,8,10,12,15,16,18,20,22,25,28,30,32,35,40,45,50,60,70,80,100];
 export const plateFor=(o,type,p,mat,min=3)=>{const e=coverEval(o,{type,t:10},p,mat);return STD.find(t=>t>=e.tmin&&t>=min)||Math.ceil(e.tmin)};
 export const SURF={raw:['未清潔',5],clean:['一般清洗',1],ep:['電解拋光',.3],bake:['烘烤 150°C',.02]};
 
-/** 單位線力 → 焊道等效應力與利用率。Q=[N,V,T,M]/mm */
+/**
+ * 單位線力 → 焊道利用率。Q=[N,V,T,M]/mm;S 為基本容許應力(含熱影響區折減)。
+ * 板端(焊趾)檢查所有型式都要過:膜應力 ≤ S、膜+彎曲 ≤ 1.5S。角焊再查喉部:容許 0.55S×焊腳面積;單面角焊的彎矩用 6M/a²,並加上 N 對板厚中心的偏心。
+ * 因此全滲透永遠不會比角焊差。w.sec:V、M 由變形強迫產生(接管根部)。板端當二次應力,以 3S 為限(等於折半後比 1.5S);喉部延性差,用全值。
+ */
 export function weldEval(w,cfg,t,mat){
-  const S=Math.min(mat.Sy/1.5,mat.Su/3.5)*(mat.weldK||1),a=.707*cfg.leg;let mx=0,at=-1;const U=new Float32Array(w.nodes.length);if(cfg.type==='none')return{max:0,at,U};
-  for(let i=0;i<w.nodes.length;i++){const N=Math.abs(w.Q[4*i]),V=Math.abs(w.Q[4*i+1]),T=Math.abs(w.Q[4*i+2]),M=Math.abs(w.Q[4*i+3]);let u;
-    if(cfg.type==='full'){const s=N/t+6*M/(t*t),q=Math.hypot(V,T)/t;u=Math.sqrt(s*s+3*q*q)/(1.5*S*cfg.eff)}
-    else{const two=cfg.type!=='fillet1',fn=two?N/(2*a)+M/(a*(t+a)):N/a+6*M/(a*a)*.5,k=two?2:1,s=Math.hypot(fn,V/(k*a),T/(k*a));u=s/(.55*1.5*S*cfg.eff)/(cfg.type==='stitch'?cfg.ratio:1)}
+  const S=Math.min(mat.Sy/1.5,mat.Su/3.5)*(mat.weldK||1)*cfg.eff,a=.707*cfg.leg,Sw=.55/.707*S,ks=w.sec?.5:1;let mx=0,at=-1;const U=new Float32Array(w.nodes.length);if(cfg.type==='none')return{max:0,at,U};
+  const two=cfg.type!=='fillet1',k=two?2:1,r=cfg.type==='stitch'?cfg.ratio:1;
+  for(let i=0;i<w.nodes.length;i++){const[N,V,T,M]=[0,1,2,3].map(j=>Math.abs(w.Q[4*i+j]));
+    let u=Math.max(Math.hypot(N/t,Math.sqrt(3)*Math.hypot(w.sec?0:V,T)/t)/S,Math.hypot(N/t+ks*6*M/(t*t),Math.sqrt(3)*Math.hypot(ks*V,T)/t)/(1.5*S));
+    if(cfg.type!=='full'){const fn=two?N/(2*a)+M/(a*(t+a)):N/a+6*(M+N*(t/2+cfg.leg/3))/(a*a);u=Math.max(u,Math.hypot(fn,V/(k*a),T/(k*a))/(Sw*r))}
     U[i]=u;if(u>mx){mx=u;at=i}}
   return{max:mx,at,U}}
 
