@@ -1,5 +1,5 @@
 import{doorFactors}from'./door.js';
-import{unite,tidy,findRibs,fitTubes,boltHoles,boltPairs,patterns}from'./assembly.js';
+import{unite,tidy,innards,findRibs,fitTubes,boltHoles,boltPairs,patterns}from'./assembly.js';
 // 幾何處理:BVH、由 STEP 實體抽出「真空側內壁」、開口偵測、厚度量測
 export const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],mul=(a,s)=>[a[0]*s,a[1]*s,a[2]*s];
 export const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],len=a=>hyp(a[0],a[1],a[2]);
@@ -84,14 +84,29 @@ function weld(m,tol){
   return{P,T,F};
 }
 const triN=(P,T,t)=>{const a=get(P,T[3*t]);return cross(sub(get(P,T[3*t+1]),a),sub(get(P,T[3*t+2]),a))};
-const wmedian=(arr)=>{arr.sort((a,b)=>a[0]-b[0]);const s=arr.reduce((x,y)=>x+y[1],0);let c=0;for(const[v,w]of arr){c+=w;if(c>=s/2)return v}return arr.length?arr.at(-1)[0]:0};
+const wmedian=(arr,q=.5)=>{arr.sort((a,b)=>a[0]-b[0]);const s=arr.reduce((x,y)=>x+y[1],0);let c=0;for(const[v,w]of arr){c+=w;if(c>=s*q)return v}return arr.length?arr.at(-1)[0]:0};
 /** 三角形內取樣點(大三角形取較多) */
 function samples(P,T,t,cell){const a=get(P,T[3*t]),b=get(P,T[3*t+1]),c=get(P,T[3*t+2]),A=len(triN(P,T,t))/2,n=Math.min(6,Math.max(1,Math.round(Math.sqrt(A)/cell))),o=[];
   for(let i=0;i<n;i++)for(let j=0;j<n-i;j++){const u=(i+1/3)/n,v=(j+1/3)/n;o.push(add(a,add(mul(sub(b,a),u),mul(sub(c,a),v))))}return o.map(p=>[p,A/o.length])}
 
+/** 斜放的模型轉到主要平面的方向:就地改寫網格座標(重複呼叫不會再轉),回傳旋轉矩陣(列向量)或 null */
+export function align(meshes){
+  if(meshes[0]?.rot!==undefined)return meshes[0].rot;const G=[];let tot=0;const AX=[[1,0,0],[0,1,0],[0,0,1]];
+  for(const m of meshes){const p=m.position,q=m.index;for(const f of m.faces){let x=0,y=0,z=0,A=0;for(let t=f.first;t<=f.last;t++){const a=3*q[3*t],b=3*q[3*t+1],c=3*q[3*t+2],ux=p[b]-p[a],uy=p[b+1]-p[a+1],uz=p[b+2]-p[a+2],vx=p[c]-p[a],vy=p[c+1]-p[a+1],vz=p[c+2]-p[a+2],nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;x+=nx;y+=ny;z+=nz;A+=Math.hypot(nx,ny,nz)}
+    tot+=A;const l=Math.hypot(x,y,z);if(!(l>.99999*A)||!A)continue;const n=[x/l,y/l,z/l];let g=G.find(g=>Math.abs(dot(g.n,n))>.9999995);if(!g)G.push(g={n,A:0,s:[0,0,0]});g.A+=A;g.s=add(g.s,mul([x,y,z],dot(g.n,n)<0?-1:1))}}
+  const score=E=>G.reduce((s,g)=>s+(E.some(e=>Math.abs(dot(e,g.n))>.9999995)?g.A:0),0),s0=score(AX);let best=null;G.sort((a,b)=>b.A-a.A);meshes[0].rot=null;
+  for(const g of G.slice(0,6)){const a=norm(g.s),h=G.find(h=>Math.abs(dot(norm(h.s),a))<1e-3);let b=h?norm(h.s):AX.slice().sort((x,y)=>Math.abs(dot(x,a))-Math.abs(dot(y,a)))[0];b=norm(sub(b,mul(a,dot(a,b))));const E=[a,b,cross(a,b)],s=score(E);if(!best||s>best.s*1.001)best={s,E}}
+  // 四面牆都斜(增加三成以上),或連最大的平面方向都斜才轉;圓筒上斜 45° 的接管、支腳不算
+  const off=G[0]&&!AX.some(e=>Math.abs(dot(e,norm(G[0].s)))>.9999995);if(!best||!(best.s-s0>.3*tot||(off&&best.s>2*s0&&best.s-s0>.1*tot)))return null;
+  // 對應到最接近的整體座標軸,轉動量最小
+  let R=null,tr=-9;for(const o of[[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]])for(const i of[1,-1])for(const j of[1,-1]){const x=mul(best.E[o[0]],i),y=mul(best.E[o[1]],j),z=cross(x,y),q=x[0]+y[1]+z[2];if(q>tr){tr=q;R=[x,y,z]}}
+  for(const m of meshes)for(const k of['position','normal']){const p=m[k];if(p)for(let i=0;i<p.length;i+=3){const v=[p[i],p[i+1],p[i+2]];for(let j=0;j<3;j++)p[i+j]=dot(R[j],v)}}
+  return meshes[0].rot=R;
+}
+
 /** 主流程：從多實體網格抽出真空側壁面 */
 export function extractSkin(meshes,M,Ro={}){
-  const warnings=[];let lo=[1e30,1e30,1e30],hi=[-1e30,-1e30,-1e30];
+  const warnings=[],rot=align(meshes);if(rot)warnings.push(`模型在檔案裡是斜放的，已自動轉正 ${Math.round(Math.acos(Math.max(-1,Math.min(1,(rot[0][0]+rot[1][1]+rot[2][2]-1)/2)))*1800/Math.PI)/10}° 對齊 X／Y／Z 軸後再判讀。畫面、尺寸位置都以轉正後的座標顯示，和原 STEP 座標不同；形狀與大小沒有改變。`);let lo=[1e30,1e30,1e30],hi=[-1e30,-1e30,-1e30];
   for(const m of meshes)for(let i=0;i<m.position.length;i++){const k=i%3,x=m.position[i];if(x<lo[k])lo[k]=x;if(x>hi[k])hi[k]=x}
   const D=len(sub(hi,lo)),tol=D*2e-6,cell=D/25;
   const solids=meshes.map(m=>{const w=weld(m,tol);
@@ -121,8 +136,11 @@ export function extractSkin(meshes,M,Ro={}){
   solids.forEach((s,si)=>{if(!s.open)flipIn(s);s.bvh=new BVH(s.P,s.T);if(s.open)return;if((Ro[si]&&Ro[si]!=='wall')||Object.values(Ro).filter(r=>r==='wall').length>1)return;if(solids.length>1){const lo=[1e30,1e30,1e30],hi=[-1e30,-1e30,-1e30];for(let i=0;i<s.P.length;i++){const k=i%3;lo[k]=Math.min(lo[k],s.P[i]);hi[k]=Math.max(hi[k],s.P[i])}const z=sub(hi,lo);if(len(z)<D*.3||Math.min(...z)<D*.05)return;
     const c=mul(add(lo,hi),.5);let h=0;for(let i=0;i<20;i++){const y=1-(i+.5)/10,q=Math.sqrt(1-y*y),a=i*2.39996;if(s.bvh.ray(c,[q*Math.cos(a),y,q*Math.sin(a)]))h++}if(h<11)return}inside(s,si)});
   const bigV=(hi[0]-lo[0])*(hi[1]-lo[1])*(hi[2]-lo[2]);let mode,src,keep,flip=1;
-  const single=best;
-  if(solids.length>1&&M){const u=unite(solids,M,D,Ro);if(u){best=null;u.bvh=new BVH(u.P,u.T);inside(u,-1);if(best&&best.v>bigV*.04&&!(single&&single.v>best.v*1.02))asm=tidy(u,best.set,solids,D,Ro,single&&single.v>bigV*.04?single.si:-1);else best=single}}
+  const single=best,gaps=[],inn=new Set(),H=solids.length>1||best?boltHoles(solids):[],BP=solids.length>1?boltPairs(H):new Set();
+  if(solids.length>1&&M){let u=unite(solids,M,D,Ro,inn,gaps);if(u){best=null;u.bvh=new BVH(u.P,u.T);inside(u,-1);
+    // 腔內的層架、加熱器、載台等不是腔壁,拿掉後重做一次
+    if(best&&best.v>bigV*.04){for(const i of innards(u,best.set,solids,Ro))inn.add(i);if(inn.size){const b0=best,u0=u;gaps.length=0;u=unite(solids,M,D,Ro,inn,gaps);best=null;if(u){u.bvh=new BVH(u.P,u.T);inside(u,-1)}if(!best||best.v<b0.v*.8){best=b0;u=u0;inn.clear()}}}
+    if(best&&best.v>bigV*.04&&!(single&&single.v>best.v*1.02))asm=tidy(u,best.set,solids,D,Ro,single&&single.v>bigV*.04?single.si:-1,BP);else best=single}}
   if(!asm&&best&&best.v>bigV*.04){const q=solids[best.si];q.own=new Int32Array(q.nf).fill(best.si);asm=tidy(q,best.set,solids,D,Ro)}
   if(asm){mode='wall';src=asm.src;keep=asm.keep;flip=-1}
   else if(best&&best.v>bigV*0.04){mode='wall';src=solids[best.si];keep=best.set;flip=-1}
@@ -134,11 +152,11 @@ export function extractSkin(meshes,M,Ro={}){
   // 重新編號：法向一律朝腔外
   const own=[],P=[],T=[],F=[],vm=new Map(),fm=new Map();const vi=v=>{let k=vm.get(v);if(k===undefined){k=P.length/3;vm.set(v,k);P.push(src.P[3*v],src.P[3*v+1],src.P[3*v+2])}return k};
   for(let t=0;t<src.F.length;t++)if(keep.has(src.F[t])){const f=src.F[t];if(!fm.has(f))fm.set(f,fm.size);const a=vi(src.T[3*t]),b=vi(src.T[3*t+1]),c=vi(src.T[3*t+2]);if(flip>0)T.push(a,b,c);else T.push(a,c,b);F.push(fm.get(f));own.push(asm?asm.src.own2[t]:-1)}
-  const faces=Array.from({length:fm.size},(_,i)=>({id:i,area:0,n:[0,0,0],c:[0,0,0],th:[],lo:[1e30,1e30,1e30],hi:[-1e30,-1e30,-1e30],curv:[]}));
+  const faces=Array.from({length:fm.size},(_,i)=>({id:i,area:0,n:[0,0,0],c:[0,0,0],th:[],tk:[],lo:[1e30,1e30,1e30],hi:[-1e30,-1e30,-1e30],curv:[]}));
   let thick=0,thickVar=0,totA=0;
   for(let t=0;t<F.length;t++){const f=faces[F[t]],nn=triN(P,T,t),A=len(nn)/2,n=norm(nn);f.area+=A;f.n=add(f.n,mul(nn,.5));
     for(let j=0;j<3;j++){const p=get(P,T[3*t+j]);f.c=add(f.c,mul(p,A/3));for(let k=0;k<3;k++){f.lo[k]=Math.min(f.lo[k],p[k]);f.hi[k]=Math.max(f.hi[k],p[k])}}
-    if(mode==='wall')for(const[p,w]of samples(P,T,t,cell)){const r=(asm?solids[own[t]]:src).bvh.ray(p,n,asm?.02:tol*5);if(r)f.th.push([r.t,w])}}
+    if(mode==='wall')for(const[p,w]of samples(P,T,t,cell)){const r=(asm?solids[own[t]]:src).bvh.ray(p,n,asm?.02:tol*5);if(r){f.th.push([r.t,w]);if(asm)f.tk.push([p,r.t,w])}}}
   // 曲率半徑
   const em=new Map();for(let t=0;t<F.length;t++)for(let j=0;j<3;j++){const a=T[3*t+j],b=T[3*t+(j+1)%3],k=ekey(a,b),o=em.get(k);if(o===undefined)em.set(k,t);else if(F[o]===F[t]){
     const n1=norm(triN(P,T,o)),n2=norm(triN(P,T,t)),s=Math.min(1,len(sub(n1,n2))/2),ang=2*Math.asin(s);if(ang>0.02){const e=norm(sub(get(P,b),get(P,a)));let d=sub(cen(P,T,t),cen(P,T,o));d=sub(d,mul(e,dot(d,e)));f0(faces[F[t]],len(d)/ang*1.5,len(sub(get(P,b),get(P,a))))}}}
@@ -147,31 +165,31 @@ export function extractSkin(meshes,M,Ro={}){
   const ft=faces.map(()=>[]);F.forEach((f,t)=>ft[f].push(t));const rfit=f=>{let W=0,mp=[0,0,0],mn=[0,0,0];const L=ft[f.id].map(t=>{const n=triN(P,T,t),w=len(n);return[norm(n),cen(P,T,t),w]});for(const[n,p,w]of L){W+=w;mp=add(mp,mul(p,w));mn=add(mn,mul(n,w))}mp=mul(mp,1/W);mn=mul(mn,1/W);let a=0,b=0;for(const[n,p,w]of L)for(let k=0;k<3;k++){a+=w*(n[k]-mn[k])*(p[k]-mp[k]);b+=w*(n[k]-mn[k])**2}return b>W*1e-5?Math.abs(a/b):wmedian(f.curv)};
   for(const f of faces){totA+=f.area;f.c=mul(f.c,1/f.area);const pl=len(f.n)/f.area;f.planar=pl>0.9995;f.n=norm(f.n);
     f.R=f.planar?null:rfit(f);f.kind=f.planar?'平面':'曲面';
-    f.t0=f.th.length?Math.round(wmedian(f.th)*100)/100:null;if(f.t0)for(const[v,w]of f.th)if(v>1.6*f.t0)thickVar+=w;delete f.th;delete f.curv}
+    f.t0=null;if(f.th.length){const m=wmedian(f.th),q=wmedian(f.th,.35);f.t0=Math.round((q<m*.6?q:m)*100)/100} /* 厚薄各半時取薄的 */if(f.t0)for(const[v,w]of f.th)if(v>1.6*f.t0)thickVar+=w;delete f.th;delete f.curv}
   // 小面(倒角、凸緣側面)的厚度不超過相鄰主板,避免把側向量到的長度當板厚
   {const nb=faces.map(()=>0);const area=faces.reduce((a,f)=>a+f.area,0);for(let t=0,e=new Map();t<F.length;t++)for(let j=0;j<3;j++){const k=ekey(T[3*t+j],T[3*t+(j+1)%3]),o=e.get(k);if(o===undefined)e.set(k,t);else if(F[o]!==F[t]){const a=faces[F[o]],b=faces[F[t]];if(b.area>area*.02)nb[a.id]=Math.max(nb[a.id],b.t0||0);if(a.area>area*.02)nb[b.id]=Math.max(nb[b.id],a.t0||0)}}for(const f of faces)if(f.area<area*.02&&nb[f.id]&&f.t0>nb[f.id])f.t0=nb[f.id]}
   // 開口環
   const dir=new Map();for(let t=0;t<F.length;t++)for(let j=0;j<3;j++){const a=T[3*t+j],b=T[3*t+(j+1)%3],k=ekey(a,b);if(dir.has(k))dir.set(k,null);else dir.set(k,[a,b])}
   const nx=new Map();for(const e of dir.values())if(e)nx.set(e[0],e[1]);const loops=[];
   while(nx.size){const s=nx.keys().next().value;let v=s;const L=[];while(nx.has(v)){L.push(v);const w=nx.get(v);nx.delete(v);v=w}if(v===s&&L.length>2)loops.push(L)}
-  const covIdx=new Set(),srcIdx=asm?null:solids.indexOf(src),H=asm?boltHoles(solids):[],BP=asm&&solids.length>1?boltPairs(H):new Set();
+  const covIdx=new Set(),srcIdx=asm?null:solids.indexOf(src);
   const openings=loops.map(L=>{const pts=L.map(v=>get(P,v));let per=0,c=[0,0,0];pts.forEach((p,i)=>{const q=pts[(i+1)%pts.length],l=len(sub(q,p));per+=l;c=add(c,mul(add(p,q),l/2))});c=mul(c,1/per);
     let a=[0,0,0];pts.forEach((p,i)=>a=add(a,cross(sub(p,c),sub(pts[(i+1)%pts.length],c))));const A=len(a)/2,n=mul(norm(a),-1),r=pts.map(p=>len(sub(p,c))),rm=r.reduce((x,y)=>x+y)/r.length;
-    const round=Math.max(...r)-Math.min(...r)<0.04*rm&&A>2.6*rm*rm;let u=norm(sub(pts[1],pts[0])),w=cross(n,u);
+    const eq=Math.max(...r)-Math.min(...r)<0.04*rm&&A>2.6*rm*rm;let u=norm(sub(pts[1],pts[0])),w=cross(n,u);
     // 矩形門用最長邊方向估長寬
-    let bl=0;pts.forEach((p,i)=>{const e=sub(pts[(i+1)%pts.length],p),l=len(e);if(l>bl){bl=l;u=norm(e);w=cross(n,u)}});const ex=d=>{const x=pts.map(p=>dot(p,d));return Math.max(...x)-Math.min(...x)};
+    let bl=0;pts.forEach((p,i)=>{const e=sub(pts[(i+1)%pts.length],p),l=len(e);if(l>bl){bl=l;u=norm(e);w=cross(n,u)}});const round=eq&&bl<.62*rm;const ex=d=>{const x=pts.map(p=>dot(p,d));return Math.max(...x)-Math.min(...x)};
     const s=[ex(u),ex(w)].sort((x,y)=>y-x),ua=ex(u)>=ex(w)?u:w;let cover=null,win;const wt=faces.reduce((b,f)=>f.planar&&dot(f.n,n)>.99&&Math.abs(dot(sub(f.c,c),n))<1?f.t0||0:b,0);
     if(asm){const q=asm.covers.filter(x=>dot(x.n,n)>.98&&!x.on&&-dot(c,n)-x.at<=wt+4&&[0,1,2].every(k=>Math.abs(n[k])>.9||(c[k]>=x.lo[k]-1&&c[k]<=x.hi[k]+1))).sort((x,y)=>y.at-x.at)[0];if(q){cover=q.t;win=q.win&&{...q.win,n:q.nwin};if(win){const m=pts.map(p=>[dot(p,ua),dot(p,cross(n,ua))]),mid=k=>(Math.min(...m.map(x=>x[k]))+Math.max(...m.map(x=>x[k])))/2,c0=round?[dot(c,ua),dot(c,cross(n,ua))]:[mid(0),mid(1)];
       // 窗孔在開口平面上的位置與大小(可見玻璃面的投影)
       win.holes=q.wins.map(g=>{const U=g.pv.map(p=>dot(p,ua)),V=g.pv.map(p=>dot(p,cross(n,ua))),[u0,u1,v0,v1]=[Math.min(...U),Math.max(...U),Math.min(...V),Math.max(...V)],x=(u0+u1)/2-c0[0],y=(v0+v1)/2-c0[1],a=u1-u0,b=v1-v0;return g.round?{x,y,d:(a+b)/2}:{x,y,a,b,r:Math.sqrt(Math.max(0,a*b-g.A)/(4-Math.PI))}})}covIdx.add(q.solid);for(const x of asm.covers)if(x.on===q)covIdx.add(x.solid)}}
-    if(cover===null&&solids.length>1)solids.forEach((o,oi)=>{if(o===src||(asm&&(asm.src.own2.includes(oi)||asm.covers.some(c=>c.solid===oi)))||(Ro[oi]&&!/cover|glass/.test(Ro[oi])))return;const back=sub(c,mul(n,1)),h=o.bvh.ray(back,n,1e-6,asm?wt+4:rm*2+60);if(h){const h2=o.bvh.ray(add(back,mul(n,h.t+tol*20)),n,1e-6);if(h2){cover=Math.round((h2.t+tol*20)*100)/100;covIdx.add(oi)}}});
-    return{verts:L,c,n,area:A,round,d:round?2*rm:2*Math.sqrt(A/Math.PI),a:s[0],b:s[1],ua,cover,win}});
+    if(cover===null&&solids.length>1)solids.forEach((o,oi)=>{if(o===src||(asm&&(asm.src.own2.includes(oi)||inn.has(oi)||asm.covers.some(c=>c.solid===oi)))||(Ro[oi]&&!/cover|glass/.test(Ro[oi])))return;const back=sub(c,mul(n,1)),h=o.bvh.ray(back,n,1e-6,asm?wt+4:rm*2+60);if(h){const h2=o.bvh.ray(add(back,mul(n,h.t+tol*20)),n,1e-6);if(h2&&h2.t<Math.max(40,rm*2.4)){cover=Math.round((h2.t+tol*20)*100)/100;covIdx.add(oi)}}});
+    return{verts:L,c,n,area:A,round,d:round?2*rm:2*Math.sqrt(A/Math.PI),a:s[0],b:s[1],ua,cover,win,wt}});
   // 量測開口端面外徑，用來辨識標準法蘭
-  const tubes=asm&&solids.length>1?fitTubes(solids,openings,new Set([...own,...covIdx]),Ro):[];if(asm)for(const o of openings)if(o.out===undefined)o.out=Math.max(0,faces.reduce((b,f)=>f.planar&&dot(f.n,o.n)>.99&&Math.abs(dot(sub(f.c,o.c),o.n))<1?f.t0||0:b,0));
-  for(const o of openings)if(o.round&&!o.fod){let R=0;const oc=add(o.c,mul(o.n,o.out||0));for(let i=0;i<src.P.length;i+=3){const d=sub([src.P[i],src.P[i+1],src.P[i+2]],oc),x=dot(d,o.n);if(x<-7||x>2)continue;const r=Math.sqrt(Math.max(0,dot(d,d)-x*x));if(r<o.d*1.1+45&&r>R)R=r}o.fod=R>o.d*.54?Math.round(R*20)/10:0;const q=patterns(o,H);if(q.length)o.pat=q}
+  const tubes=asm&&solids.length>1?fitTubes(solids,openings,new Set([...own,...covIdx,...inn]),Ro):[];if(asm)for(const o of openings)if(o.out===undefined)o.out=Math.max(0,faces.reduce((b,f)=>f.planar&&dot(f.n,o.n)>.99&&Math.abs(dot(sub(f.c,o.c),o.n))<1?f.t0||0:b,0));
+  for(const o of openings)if(o.round&&!o.fod){let R=0;const oc=add(o.c,mul(o.n,o.out||0)),C=new Map();for(let i=0;i<src.P.length;i+=3){const d=sub([src.P[i],src.P[i+1],src.P[i+2]],oc),x=dot(d,o.n);if(x<-7||x>8)continue;const r=Math.sqrt(Math.max(0,dot(d,d)-x*x));if(r<o.d*1.1+45){const k=Math.round(r*2);const q=C.get(k)||[0,0];q[0]++;q[1]=Math.max(q[1],r);C.set(k,q)}}for(const[k,[n,r]]of C)if(n+(C.get(k-1)?.[0]||0)>9&&r>R)R=r;o.fod=R>o.d*.54?Math.round(R*20)/10:0;const q=asm?patterns(o,H):[];if(q.length)o.pat=q}
   // 接管內徑直接取自圓形開口
   const v2f=new Map();for(let t=0;t<F.length;t++)for(let j=0;j<3;j++){const v=T[3*t+j];if(!v2f.has(v))v2f.set(v,new Set());v2f.get(v).add(F[t])}
-  for(const o of openings)if(o.round)for(const f of v2f.get(o.verts[0]))if(!faces[f].planar&&faces[f].R>o.d*.35&&faces[f].area<8*o.d*o.d){faces[f].R=o.d/2;faces[f].tube=true}
+  for(const o of openings)if(o.round)for(const f of v2f.get(o.verts[0]))if(!faces[f].planar&&faces[f].R>o.d*.35&&faces[f].area<8*o.d*o.d&&!(faces[f].area>totA*.3&&o.d>D*.3)){faces[f].R=o.d/2;faces[f].tube=true}
   for(const o of openings)o.flush=o.round&&!o.hole&&!o.cover&&![...v2f.get(o.verts[0])].some(f=>faces[f].tube);
   const A0=faces.slice().sort((a,b)=>b.area-a.area);
   A0.forEach((f,i)=>{const ax=['X','Y','Z'],k=[0,1,2].sort((a,b)=>Math.abs(f.n[b])-Math.abs(f.n[a]))[0];f.main=f.area>totA*0.02;
@@ -189,14 +207,23 @@ export function extractSkin(meshes,M,Ro={}){
   if(!asm&&best&&solids.length>1)warnings.push(`組合件共 ${solids.length} 個實體：以「${src.name||'主體'}」為腔體，其餘視為蓋板/附件(有蓋住開口者已量取厚度)。`);
   solids.forEach(s=>{if(!s.box){const lo=[1e30,1e30,1e30],hi=[-1e30,-1e30,-1e30];for(let i=0;i<s.P.length;i++){const k=i%3;lo[k]=Math.min(lo[k],s.P[i]);hi[k]=Math.max(hi[k],s.P[i])}s.box={lo,hi,size:sub(hi,lo)}}});
   const fown0=faces.map(()=>-1);if(asm)F.forEach((f,t)=>fown0[f]=own[t]);
-  const walls=new Set(asm?own:[srcIdx]),rb=asm?findRibs(solids,{P,T,F,faces,D},new Set([...walls,...covIdx]),Ro,fown0):null;if(rb?.ribs.length)warnings.push(`外部肋條已轉成 ${rb.ribs.length} 組可修改的肋材（獨立零件 ${rb.idx.length} 支，與板一體 ${rb.whole} 道）。`);
-  const isG=i=>/glass|window|viewport|quartz|玻璃|視窗|觀察/i.test(solids[i].name||''),glass=new Set([...covIdx].filter(i=>isG(i)||asm?.covers.some(c=>c.solid===i&&c.on))),ribS=new Set(rb?.idx||[]),tubeS=new Set(tubes);
+  const walls=new Set(asm?own:[srcIdx]),rb=asm?findRibs(solids,{P,T,F,faces,D},new Set([...walls,...covIdx]),Ro,fown0,openings,new Set([...inn,...tubes])):null;if(rb?.ribs.length)warnings.push(`外部肋條已轉成 ${rb.ribs.length} 組可修改的肋材（獨立零件 ${rb.idx.length} 支，與板一體 ${rb.whole} 道）。`);
+  const isG=i=>/glass|window|viewport|quartz|玻璃|視窗|觀察/i.test(solids[i].name||''),glass=new Set([...covIdx].filter(i=>isG(i)||asm?.covers.some(c=>c.solid===i&&c.on))),ribS=new Set(rb?.idx||[]),tubeS=new Set([...tubes,...(rb?.flanges||[])]);
+  const label=i=>`「${(solids[i].name||'零件 '+(i+1)).slice(0,24)}」${solids[i].box.size.map(x=>Math.round(x)).sort((a,b)=>b-a).join('×')}`,list=(L,n=4)=>L.slice(0,n).join('、')+(L.length>n?` 等 ${L.length} 件`:'');
+  if(asm){const kind=rb.kinds;if(kind.length)warnings.push(`肋材斷面換算：${kind.join('；')}。`);
+    for(let i=gaps.length-1;i>=0;i--)if(!walls.has(gaps[i].a)||!walls.has(gaps[i].b))gaps.splice(i,1);if(gaps.length)warnings.push(`有 ${gaps.length} 處零件間隙已視為焊合再判讀：${list(gaps.slice().sort((a,b)=>b.g-a.g).map(q=>`${label(q.a)} 與 ${label(q.b)} 間隙 ${q.g.toFixed(1)} mm`),3)}。請確認這些接縫實際會焊接或密封。`);
+    if(inn.size)warnings.push(`腔內有 ${inn.size} 個零件不算腔壁也不計強度：${list([...inn].map(label))}。`);
+    if(rb.lost.length)warnings.push(`有 ${rb.lost.length} 個長型零件貼在腔壁外側，但沒有轉成肋材，強度計算不含它們：${list(rb.lost.map(label))}。若是補強件，請自行在該板面新增相當的肋材。`);
+    if(rb.fused.length)warnings.push(`這些面的外側有一體的加厚或肋狀材料沒有轉成肋材，計算不含它們，結果可能偏保守（支腳、吊耳可不理會）：${list(rb.fused.map(f=>`${faces[f].name}（法向 ${faces[f].n.map(x=>x.toFixed(1)).join(', ')}）`))}。`);
+    for(const[a,b]of rb.domes)if(walls.has(a))warnings.push(`${label(a)} 以法蘭面與 ${label(b)} 相接，形狀是圓頂，已併入腔體用薄殼計算（視為固接），不會另外列成門或蓋板。`);
+    // 夠大卻接不上腔體的板件
+const hole=openings.some(o=>!o.cover&&!o.round&&o.b>D*.12),far=!hole?[]:solids.map((_,i)=>i).filter(i=>!walls.has(i)&&!covIdx.has(i)&&!ribS.has(i)&&!tubeS.has(i)&&!inn.has(i)&&!Ro[i]&&solids[i].box.size.filter(x=>x>D*.2).length>1);if(far.length)warnings.push(`有 ${far.length} 個大型板件沒有接到腔體：${list(far.map(label))}。可能是零件間隙超過 1.5 mm 或位置不對，請檢查容積與開口是否正確。`)}
   const parts=solids.map((s,i)=>({i,size:s.box.size.map(x=>Math.round(x*10)/10),lo:s.box.lo,hi:s.box.hi,name:s.name,role:walls.has(i)?'wall':glass.has(i)||(covIdx.has(i)&&Ro[i]==='glass')?'glass':covIdx.has(i)?'cover':ribS.has(i)?'rib':tubeS.has(i)?'tube':'extra',user:!!Ro[i]}));
   for(const o of openings)if(o.cover){let b=null;for(const i of covIdx){const s=solids[i],c=mul(add(s.box.lo,s.box.hi),.5),d=sub(c,o.c),x=Math.abs(dot(d,o.n));if(len(sub(d,mul(o.n,dot(d,o.n))))<o.d*.6+5&&(!b||x<b.x))b={x,i}}if(b&&glass.has(b.i))o.glass=true}
   for(const p of parts)if(p.user&&Ro[p.i]!==p.role&&!(Ro[p.i]==='tube'&&p.role==='extra'))warnings.push(`零件 ${p.i+1} 指定為${{wall:'腔壁',cover:'門/蓋板',glass:'視窗',rib:'肋材'}[Ro[p.i]]||'附件'}，但幾何上接不到腔體，這次沒有採用。`);
   // 不同零件之間的共平面接縫 = 對接焊道
   const jm=new Map(),joints=new Set(),bolted=new Set(),fown=faces.map(()=>srcIdx??-1);if(asm)for(let t=0;t<F.length;t++){fown[F[t]]=own[t];for(let j=0;j<3;j++){const k=ekey(T[3*t+j],T[3*t+(j+1)%3]),o=jm.get(k);if(o===undefined)jm.set(k,t);else if(F[o]!==F[t]&&own[o]!==own[t]){const k=[F[o],F[t]].sort((a,b)=>a-b).join('_');joints.add(k);if(BP.has(Math.min(own[o],own[t])+'_'+Math.max(own[o],own[t]))||(single&&single.v>bigV*.04&&(own[o]===single.si||own[t]===single.si)))bolted.add(k)}}}
-  const core=asm&&new Set([...walls,...covIdx,...ribS,...tubeS]);
-  return{asm:!!asm&&walls.size>1,thick,parts,joints:[...joints],bolted:[...bolted],fown,ribs:rb?.ribs||[],ribMesh:rb?.idx||[],extraMesh:asm?solids.map((_,i)=>i).filter(i=>!core.has(i)):[],glass:parts.filter(p=>p.role==='glass').map(p=>p.i),reach:rb?.ribs.length?Math.max(...rb.ribs.map(r=>r.h))+8:0,P,T,F,faces,openings,mode,warnings,volume:Math.abs(V),area:totA,lo,hi,D};
+  for(const f of faces)delete f.tk;const core=asm&&new Set([...walls,...covIdx,...ribS,...tubeS]);
+  return{asm:!!asm&&walls.size>1,thick,parts,joints:[...joints],bolted:[...bolted],fown,ribs:rb?.ribs||[],ribMesh:rb?.idx||[],extraMesh:asm?solids.map((_,i)=>i).filter(i=>!core.has(i)):[],glass:parts.filter(p=>p.role==='glass').map(p=>p.i),reach:rb?.ribs.length?Math.max(...rb.ribs.map(r=>r.h))+8:0,P,T,F,faces,openings,mode,warnings,volume:Math.abs(V),area:totA,lo,hi,D,rot};
 }
 const cen=(P,T,t)=>mul(add(add(get(P,T[3*t]),get(P,T[3*t+1])),get(P,T[3*t+2])),1/3);
