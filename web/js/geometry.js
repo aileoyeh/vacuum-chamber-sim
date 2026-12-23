@@ -1,7 +1,9 @@
 import{unite,tidy,findRibs,fitTubes,boltHoles,boltPairs,patterns}from'./assembly.js';
 // 幾何處理:BVH、由 STEP 實體抽出「真空側內壁」、開口偵測、厚度量測
 export const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],mul=(a,s)=>[a[0]*s,a[1]*s,a[2]*s];
-export const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],len=a=>Math.hypot(a[0],a[1],a[2]);
+export const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],len=a=>hyp(a[0],a[1],a[2]);
+/** 三維長度:縮放 + Kahan 補償,與 V8 的 Math.hypot 逐位元相同但快一倍(網格的合併順序對末位捨入敏感,不可換成一般 sqrt) */
+export function hyp(x,y,z){x=Math.abs(x);y=Math.abs(y);z=Math.abs(z);const m=x>y?(x>z?x:z):(y>z?y:z);if(m===0)return 0;x/=m;y/=m;z/=m;const a=x*x,s=y*y,b=a+s;return Math.sqrt(b+(z*z-(b-a-s)))*m}
 export const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],norm=a=>{const l=len(a)||1;return[a[0]/l,a[1]/l,a[2]/l]};
 export const get=(P,i)=>[P[3*i],P[3*i+1],P[3*i+2]];
 

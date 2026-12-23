@@ -1,5 +1,5 @@
 // 等向性三角網格重劃 + 特徵線保留 + 肋材擠出 → 殼元素網格
-import{sub,add,mul,dot,len,cross,norm,get,ekey,BVH}from'./geometry.js';
+import{hyp,sub,add,mul,dot,len,cross,norm,get,ekey,BVH}from'./geometry.js';
 
 class Mesh{
   constructor(P,T,F){this.P=P.slice();this.T=T.slice();this.F=F.slice();this.feat=new Map();this.vt=[];this.rebuild()}
@@ -10,15 +10,18 @@ class Mesh{
   kill(t){for(let j=0;j<3;j++){const L=this.vt[this.T[3*t+j]],i=L.indexOf(t);if(i>=0)L.splice(i,1)}this.F[t]=-1}
   has(t,v){return this.T[3*t]===v||this.T[3*t+1]===v||this.T[3*t+2]===v}
   opp(t,a,b){for(let j=0;j<3;j++){const v=this.T[3*t+j];if(v!==a&&v!==b)return v}}
-  et(a,b){return this.vt[a].filter(t=>this.has(t,b))}
-  edges(){const s=new Set();for(let t=0;t<this.F.length;t++)if(this.F[t]>=0)for(let j=0;j<3;j++)s.add(ekey(this.T[3*t+j],this.T[3*t+(j+1)%3]));return s}
-  n(t){const a=this.pt(this.T[3*t]);return cross(sub(this.pt(this.T[3*t+1]),a),sub(this.pt(this.T[3*t+2]),a))}
+  et(a,b){const o=[],T=this.T;for(const t of this.vt[a])if(T[3*t]===b||T[3*t+1]===b||T[3*t+2]===b)o.push(t);return o}
+  /** 兩頂點距離 */
+  d(a,b){const P=this.P;return hyp(P[3*a]-P[3*b],P[3*a+1]-P[3*b+1],P[3*a+2]-P[3*b+2])}
+  /** 所有邊(依三角形順序,每邊一次):只在編號最小的相鄰三角形上收錄,不必用 Set 去重 */
+  edges(){const o=[],{T,F,vt}=this;for(let t=0;t<F.length;t++)if(F[t]>=0)for(let j=0;j<3;j++){const a=T[3*t+j],b=T[3*t+(j+1)%3];let first=true;for(const u of vt[a])if(u<t&&(T[3*u]===b||T[3*u+1]===b||T[3*u+2]===b)){first=false;break}if(first)o.push(ekey(a,b))}return o}
+  n(t){const{P,T}=this,a=3*T[3*t],b=3*T[3*t+1],c=3*T[3*t+2],x=P[a],y=P[a+1],z=P[a+2],ux=P[b]-x,uy=P[b+1]-y,uz=P[b+2]-z,vx=P[c]-x,vy=P[c+1]-y,vz=P[c+2]-z;return[uy*vz-uz*vy,uz*vx-ux*vz,ux*vy-uy*vx]}
   /** 以新頂點 m 分割邊 ab */
   split(a,b,m){const fid=this.feat.get(ekey(a,b));for(const t of this.et(a,b)){const T=[this.T[3*t],this.T[3*t+1],this.T[3*t+2]],f=this.F[t];this.kill(t);
       this.addT(...T.map(v=>v===a?m:v),f);this.addT(...T.map(v=>v===b?m:v),f)}
     if(fid!==undefined){this.feat.delete(ekey(a,b));this.feat.set(ekey(a,m),fid);this.feat.set(ekey(m,b),fid)}}
 }
-const split2=k=>{const b=k%67108864;return[(k-b)/67108864,b]};
+const split2=k=>{const a=Math.floor(k/67108864);return[a,k-a*67108864]};
 
 /**
  * design: {faces:[{t}], ribs:[{id,faces,axis,pos[],h,t,type,fw}], ports:[{…openings 對應 {t}}], extra:[{c,n,d,face,t}]}
@@ -51,7 +54,7 @@ export function buildShell(skin,design,h,log=()=>{}){
   const src=(design.extra||[]).map(e=>({c:e.c,r:e.d/2,s:Math.max(h*.28,Math.min(h,e.d*.25))}));
   const maxEl=26000;let H;
   const sizeField=()=>{const n=m.P.length/3;H=new Float64Array(n).fill(h);for(let v=0;v<n;v++){let s=h;for(const t of m.vt[v])s=Math.min(s,hf[m.F[t]]);if(src.length){const p=m.pt(v);for(const q of src)s=Math.min(s,q.s+.3*Math.max(0,Math.abs(len(sub(p,q.c))-q.r)-q.s))}H[v]=s}
-    for(let it=0;it<8;it++){let ch=0;for(let t=0;t<m.F.length;t++)if(m.F[t]>=0)for(let j=0;j<3;j++){const a=m.T[3*t+j],b=m.T[3*t+(j+1)%3],l=len(sub(m.pt(a),m.pt(b))),x=H[a]+.35*l,y=H[b]+.35*l;if(H[b]>x*1.001){H[b]=x;ch=1}if(H[a]>y*1.001){H[a]=y;ch=1}}if(!ch)break}};
+    for(let it=0;it<8;it++){let ch=0;for(let t=0;t<m.F.length;t++)if(m.F[t]>=0)for(let j=0;j<3;j++){const a=m.T[3*t+j],b=m.T[3*t+(j+1)%3],l=m.d(a,b),x=H[a]+.35*l,y=H[b]+.35*l;if(H[b]>x*1.001){H[b]=x;ch=1}if(H[a]>y*1.001){H[a]=y;ch=1}}if(!ch)break}};
   const kinds=()=>{const n=m.P.length/3,inc=Array.from({length:n},()=>null);for(const[k,id]of m.feat)for(const v of split2(k))(inc[v]??=[]).push([k,id]);
     return inc.map((L,v)=>{if(!L)return 0;if(L.length!==2||L[0][1]!==L[1][1])return 2;const o=L.map(([k])=>{const[a,b]=split2(k);return norm(sub(m.pt(a===v?b:a),m.pt(v)))});return dot(o[0],o[1])>-.8?2:1})};
   // 平面區域的參考法向:禁止三角形翻折,已翻折者只准往正向移動
@@ -60,12 +63,12 @@ export function buildShell(skin,design,h,log=()=>{}){
   const pass=()=>{
     sizeField();let ops=0;
     // 分割
-    for(let rep=0;rep<12;rep++){let c=0;const E=[...m.edges()].map(k=>{const[a,b]=split2(k);return[len(sub(m.pt(a),m.pt(b)))/Math.min(H[a],H[b]),k]}).filter(e=>e[0]>1.38).sort((x,y)=>y[0]-x[0]);
+    for(let rep=0;rep<12;rep++){let c=0;const E=m.edges().map(k=>{const[a,b]=split2(k);return[m.d(a,b)/Math.min(H[a],H[b]),k]}).filter(e=>e[0]>1.38).sort((x,y)=>y[0]-x[0]);
       if(!E.length||m.P.length/3>maxEl)break;
       for(const[,k]of E){const[a,b]=split2(k),ts=m.et(a,b);if(!ts.length)continue;const id=m.feat.get(k);let p=mul(add(m.pt(a),m.pt(b)),.5);p=id!==undefined?projC(id,p):proj(m.F[ts[0]],p);const v=m.addV(p);H=H.length>v?H:(()=>{const x=new Float64Array(H.length*2);x.set(H);return x})();H[v]=(H[a]+H[b])/2;m.split(a,b,v);c++}ops+=c}
     // 合併
     let K=kinds();
-    for(const[,k]of[...m.edges()].map(k=>{const[a,b]=split2(k);return[len(sub(m.pt(a),m.pt(b))),k]}).sort((x,y)=>x[0]-y[0])){let[a,b]=split2(k);const ts=m.et(a,b);if(!ts.length)continue;const l=len(sub(m.pt(a),m.pt(b)));if(l>.72*Math.min(H[a],H[b]))continue;
+    for(const[,k]of m.edges().map(k=>{const[a,b]=split2(k);return[m.d(a,b),k]}).sort((x,y)=>x[0]-y[0])){let[a,b]=split2(k);const ts=m.et(a,b);if(!ts.length)continue;const l=m.d(a,b);if(l>.72*Math.min(H[a],H[b]))continue;
       if(K[a]>K[b])[a,b]=[b,a]; // a → b
       if(K[a]===2)continue;const id=m.feat.get(k);if(K[a]===1&&id===undefined)continue;
       const na=new Set(),nb=new Set();for(const t of m.vt[a])for(let j=0;j<3;j++)na.add(m.T[3*t+j]);for(const t of m.vt[b])for(let j=0;j<3;j++)nb.add(m.T[3*t+j]);let common=0;for(const v of na)if(nb.has(v)&&v!==a&&v!==b)common++;if(common!==ts.length)continue;
@@ -79,7 +82,7 @@ export function buildShell(skin,design,h,log=()=>{}){
         // 方向:ts[0] 內 a→b 或 b→a
         let A=a,B=b;const t0=ts[0];for(let j=0;j<3;j++)if(m.T[3*t0+j]===b&&m.T[3*t0+(j+1)%3]===a){A=b;B=a}
         const q1=cross(sub(m.pt(y),m.pt(A)),sub(m.pt(x),m.pt(A))),q2=cross(sub(m.pt(B),m.pt(y)),sub(m.pt(x),m.pt(y)));
-        const big=Math.max(len(sub(m.pt(a),m.pt(b))),1e-12);if(dot(q1,nn)<=1e-3*big*big||dot(q2,nn)<=1e-3*big*big)continue;if(l1>.02*big*big&&l2>.02*big*big&&dot(n1,n2)<.7*l1*l2)continue;
+        const big=Math.max(m.d(a,b),1e-12);if(dot(q1,nn)<=1e-3*big*big||dot(q2,nn)<=1e-3*big*big)continue;if(l1>.02*big*big&&l2>.02*big*big&&dot(n1,n2)<.7*l1*l2)continue;
         const f=m.F[t0];m.kill(ts[0]);m.kill(ts[1]);m.addT(A,y,x,f);m.addT(y,B,x,f);c++}ops+=c;if(!c)break}
     // 平滑
     K=kinds();const n=m.P.length/3,fn=Array.from({length:n},()=>null);for(const[k,id]of m.feat){const[a,b]=split2(k);if(K[a]===1)(fn[a]??=[id]).push(b);if(K[b]===1)(fn[b]??=[id]).push(a)}
