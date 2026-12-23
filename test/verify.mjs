@@ -1,0 +1,22 @@
+// 求解器驗證:與閉合解比較
+import{solveShell}from'../web/js/fem.js';
+const mat=()=>({E:193000,nu:.29}),E=193000,nu=.29;let fail=0;
+const chk=(name,got,ref,tol)=>{const e=got/ref-1,ok=Math.abs(e)<=tol;if(!ok)fail++;console.log(`${ok?'PASS':'FAIL'}  ${name}: FEM ${got.toPrecision(5)}  理論 ${ref.toPrecision(5)}  誤差 ${(e*100).toFixed(2)}%`)};
+function grid(nx,ny,f,wrap=false,type='wall'){const P=[],T=[];const id=(i,j)=>(wrap?i%nx:i)*(ny+1)+j;for(let i=0;i<(wrap?nx:nx+1);i++)for(let j=0;j<=ny;j++)P.push(...f(i/nx,j/ny));for(let i=0;i<nx;i++)for(let j=0;j<ny;j++){const a=id(i,j),b=id(i+1,j),c=id(i+1,j+1),d=id(i,j+1);if((i+j)%2)T.push(a,b,c,a,c,d);else T.push(a,b,d,b,c,d)}
+  return{P:Float64Array.from(P),T:Int32Array.from(T),R:new Int32Array(T.length/3),welds:[],nSkin:P.length/3,regions:[{type,t:1}],id}}
+const X=[[1,0,0],[0,1,0],[0,0,1]];
+{ // 面內彎曲懸臂(肋材腹板行為):高僅 2 元素
+  const L=400,H=50,t=8,F=1000,g=grid(16,2,(u,v)=>[u*L,v*H,0],false,'rib');g.regions[0].t=t;const f=new Float64Array(g.P.length*2);for(let j=0;j<=2;j++)f[g.id(16,j)*6+1]=F*(j===1?.5:.25);
+  const r=solveShell(g,mat,0,{buckling:false,force:f,pins:pen=>{for(let j=0;j<=2;j++){X.forEach(d=>{pen(g.id(0,j),d);pen(g.id(0,j),d,3)})}}});const I=t*H**3/12;chk('肋材面內彎曲 端部撓度',r.U[g.id(16,1)*3+1],F*L**3/(3*E*I)+1.2*F*L/(E/(2*(1+nu))*t*H),.03);
+  let s=0,c=0;for(let e=0;e<g.R.length;e++)for(let k=0;k<3;k++)if(g.T[3*e+k]===g.id(8,0)){s=r.sOut[3*e+k]}chk('肋材面內彎曲 L/2 處外緣應力',s,F*L/2*(H/2)/I,.06)}
+for(const[nm,cl]of[['固定邊',1],['簡支邊',0]]){const a=500,t=10,p=.101325,n=20,g=grid(n,n,(u,v)=>[u*a,v*a,0]);g.regions[0].t=t;
+  const r=solveShell(g,mat,p,{buckling:false,pins:pen=>{for(let i=0;i<=n;i++)for(const v of[g.id(i,0),g.id(i,n),g.id(0,i),g.id(n,i)]){X.forEach(d=>pen(v,d));if(cl)X.forEach(d=>pen(v,d,3))}}});const D=E*t**3/(12*(1-nu*nu));chk('方板 '+nm+' 中心撓度',-r.U[g.id(n/2,n/2)*3+2],(cl?.001265:.004062)*p*a**4/D,.02);
+  if(cl){const v=g.id(0,n/2);let s=0;for(let e=0;e<g.R.length;e++)for(let k=0;k<3;k++)if(g.T[3*e+k]===v)s=r.sOut[3*e+k];const sx=6*.0513*p*a*a/t/t;chk('方板 固定邊 邊緣 von Mises',s,sx*Math.sqrt(1-nu+nu*nu),.07)}}
+{ // 圓筒:膜應力與挫曲
+  const cyl=(R,L,t,nc,nl,ends)=>{const g=grid(nc,nl,(u,v)=>[R*Math.cos(2*Math.PI*u),R*Math.sin(2*Math.PI*u),v*L],true);g.regions[0].t=t;const p=.101325;
+    return{g,p,r:solveShell(g,mat,p,{pins:ends?pen=>{for(let i=0;i<nc;i++)for(const j of[0,nl]){const v=g.id(i,j);pen(v,X[0]);pen(v,X[1])}pen(g.id(0,nl/2|0),X[2])}:null})}};
+  {const R=250,t=5,{g,r,p}=cyl(R,250,t,64,10,false);chk('無限長圓管 挫曲 p_cr = 3D/R³',r.lambda[0]*p,E*t**3/(4*(1-nu*nu)*R**3),.05);chk('圓筒環向應力 pR/t',r.sMem.reduce((a,b)=>a+b)/r.sMem.length,p*R/t,.02)}
+  {const R=250,t=3,L=700,{r,p}=cyl(R,L,t,72,20,true);let b=1e9,bn;const D=E*t**3/(12*(1-nu*nu)),lam=Math.PI*R/L;for(let n=2;n<14;n++){const q=n*n+lam*lam,pc=(D/R**3*q*q+E*t/R*lam**4/(q*q))/(n*n-1+.0*lam*lam);if(pc<b){b=pc;bn=n}}chk(`簡支圓筒 側壓挫曲(Donnell/Mises, n=${bn})`,r.lambda[0]*p,b,.08)}}
+{ // 抽氣:定速、無出氣 → 指數下降
+  const{pumpdown}=await import('../web/js/rules.js');const r=pumpdown({V:100,A:0},{S1:36,ult1:0,hv:false,dPort:1e4,lPort:1,dPipe:1e4,lPipe:0,leak:0,q:0,target:100},101325);chk('抽氣時間 (V/S)ln(P0/P1)',r.tTarget,100/10*Math.log(1013.25),.03)}
+console.log(fail?`${fail} 項未通過`:'全部通過');process.exit(fail?1:0);

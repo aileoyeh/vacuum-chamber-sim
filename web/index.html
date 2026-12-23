@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><title>真空腔設計模擬</title>
+<meta name="claude:search" content="真空腔體設計與結構模擬工具：拖入 STEP 檔，設定材質、板厚、肋材、焊接、標準真空法蘭（KF、ISO、CF、JIS）與真空壓力，在瀏覽器內做有限元素分析，以 3D 雲圖顯示應力、變形與挫曲，並播放抽氣過程。Vacuum chamber FEA simulator, STEP viewer, pump-down calculator. 鋁灰色儀器風格介面。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script></head>
+<body>
+<header><h1>真空腔設計模擬</h1><span class="file" id="file"></span>
+<button class="btn sq hd" id="undo" title="復原 Ctrl+Z" aria-label="復原"><svg class="i"><path d="M4 8h9a4.500 4.500 0 010 9H8M7 4.500L3.500 8 7 11.500"/></svg></button>
+<button class="btn sq hd" id="redo" title="重做 Ctrl+Y" aria-label="重做"><svg class="i"><path d="M15 8H6a4.500 4.500 0 000 9h5M12 4.500L15.500 8 12 11.500"/></svg></button>
+<button class="btn onlyM rb" id="tog">結果</button>
+<button class="btn" id="report">報告</button>
+<label class="btn pri" for="stp" tabindex="0" id="open">開啟 STEP</label><input type="file" id="stp" accept=".stp,.step,.json" hidden></header>
+<section id="left"><nav role="tablist" id="nav"></nav><div id="panel"></div>
+<div id="run"><button class="btn" id="nx" hidden></button><button class="btn pri" id="go">開始分析</button><label class="au"><input type="checkbox" id="auto" checked>改參數後自動重算</label><p id="stale"></p></div></section>
+<main id="view">
+<div class="tl"><div class="seg" id="modes"></div><div id="cut" hidden><select id="cutax" aria-label="剖切方向"><option value="0">X</option><option value="1">Y</option><option value="2">Z</option></select><input type="range" id="cutf" min="0" max="1" step=".005" value=".5" aria-label="剖切位置"><button class="link" id="cutflip">反向</button></div></div>
+<div class="tr"><button class="btn" data-v="iso">等角</button><button class="btn" data-v="front">前</button><button class="btn" data-v="right">右</button><button class="btn" data-v="top">上</button><button class="btn" id="bcut" aria-pressed="false">剖切</button><button class="btn" id="bx" aria-pressed="false">透視</button><button class="btn" id="bgas" aria-pressed="false">氣體</button></div>
+<div class="bl"><div id="legend" hidden></div><div id="defl" hidden><label for="dscale">變形放大</label><input type="range" id="dscale" min="0" max="1" step=".01" value=".5"><output id="dval"></output></div></div>
+<progress id="slim" max="1" value="0" hidden></progress><div id="toast" role="alert" hidden></div><div class="mk" id="mk" hidden></div><div id="tip" hidden></div><div id="pop" hidden></div>
+<div id="busy"><div role="status"><p id="bmsg" style="margin:0 0 8px">正在載入 3D 核心…</p><progress id="bpro" max="1" value=".03"></progress></div></div><div id="drop" hidden>放開以載入 STEP 檔</div>
+</main>
+<section id="dock"><div class="rd"><div><b id="rp"></b><small id="rt"></small></div><button class="btn" id="play">播放抽氣</button></div><svg class="ch" id="ch" role="slider" tabindex="0" aria-label="抽氣時間軸" aria-valuemin="0" aria-valuemax="100"></svg></section>
+<aside id="right" aria-live="polite"></aside>
+<dialog id="dlg"><div class="bd" id="rep"></div><div class="ac"><button class="btn" id="rcopy">複製文字</button><button class="btn" id="rsave">下載報告</button><button class="btn pri" id="rclose">關閉</button></div></dialog>
+<dialog id="fdlg" class="wide"><div class="bd" id="fbody"></div><div class="ac"><button class="btn pri" id="fclose">關閉</button></div></dialog>
+<script type="module" src="js/app.js"></script>
+</body></html>

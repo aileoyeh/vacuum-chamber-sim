@@ -1,0 +1,33 @@
+# 真空腔設計模擬
+
+瀏覽器內執行的真空腔結構與抽氣分析工具。STEP 檔只在本機計算,不會上傳。
+
+## 執行
+`npm start` 後開啟 http://localhost:8080 (需以網頁伺服器開啟,不能直接雙擊 index.html)
+
+## 結構
+| 檔案 | 內容 |
+|---|---|
+| `web/js/geometry.js` | 由 STEP 抽出真空側壁面、偵測開口、量測板厚 |
+| `web/js/assembly.js` | 多零件組合件:布林合併(manifold)、剝離門蓋與視窗、外肋轉肋材、接管零件配對 |
+| `web/js/remesh.js` | 三角網格重劃、肋材與新抽氣口切割、焊道線辨識 |
+| `web/js/fem.js` | 殼元素(OPT 膜 + DKT 彎曲)、多波前 Cholesky、線性挫曲 |
+| `web/js/rules.js` | 材料庫、焊道/蓋板公式、抽氣曲線、判定準則(修改標準從這裡) |
+| `web/js/flanges.js` | 標準法蘭尺寸(KF/ISO-K/ISO-F/CF/JIS)、規格連結、應用情境;第 10 欄是待核對的欄位 |
+| `web/js/viewer.js`、`app.js` | 3D 檢視與介面 |
+| `tools/make_samples.py` | 產生範例 STEP(需 build123d) |
+
+## 測試
+`npm test`:求解器與閉合解比對。`node test/ui.mjs main|cyl|door|flange|short|phone|pane|reviewdoor`(或 `STEP=檔案 … review` 用自己的檔案走判讀流程):瀏覽器流程測試(需 Playwright)。
+
+`node test/batch.mjs <STP 檔…>`:批次匯入、補法蘭與封板、忽略項目、完成分析。
+
+## 分析假設
+- 組合件的零件之間視為全滲透焊接;門蓋用平板公式,門上開窗孔的削弱不計;外罩、腳座、吊環不計入強度。
+- 線彈性、小變形;壁面以中面殼元素表示,每個面一個厚度。
+- 在工具內新增的接管以管壁殼元素建模並真正開孔(未含補強環)。
+- 法蘭與螺栓不進有限元素模型;開口以蓋板封閉,蓋板另用簡支平板公式檢查。
+- 不含自重、熱應力、螺栓預力、焊接殘留應力與製造真圓度誤差。挫曲為理想形狀的線性值。
+- 材料與出氣率為常用參考值,請以材質證明與實測值取代。
+
+範例 STEP 以 `.txt` 副檔名存放在 `web/samples/`(部分網站主機不提供 `.step`),內容就是 STEP,改名即可用 CAD 開啟。
