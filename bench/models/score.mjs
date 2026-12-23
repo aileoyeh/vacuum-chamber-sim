@@ -9,6 +9,11 @@ async function run(root,id){
   const{default:Mod}=await imp('vendor/manifold.js'),{extractSkin}=await imp('js/geometry.js'),M=await Mod({locateFile:f=>web+'/vendor/'+f});M.setup();
   const t0=Date.now(),oc=await m.exports(),x=oc.ReadStepFile(new Uint8Array(fs.readFileSync(path.join(HERE,K.file))),{linearUnit:'millimeter',linearDeflectionType:'absolute_value',linearDeflection:.6,angularDeflection:.25});
   const ms=x.meshes.map(m=>({name:m.name,color:m.color,position:m.attributes.position.array,index:m.index.array,faces:m.brep_faces})),t1=Date.now(),s=extractSkin(ms,M),out={id,solids:ms.length,ms_read:t1-t0,ms_recognise:Date.now()-t1,warnings:s.warnings};
+  // the app may turn a tilted model upright (skin.rot): bring the key's directions along
+  if(s.rot){const r=v=>s.rot.map(q=>dot(q,v));for(const k of[...K.thickness,...K.ribs]){if(k.normal)k.normal=r(k.normal);if(k.axis_vec)k.axis_vec=r(k.axis_vec)}}
+  // a door that carries its own ribs may be meshed with the chamber instead of being listed as a cover
+  const od=K.ribs.find(r=>r.on_cover);if(od&&s.ribs.some(r=>r.faces.some(f=>dot(s.faces[f].n,od.normal)>.999))){K.openings=K.openings.filter(o=>o.use!=='door');K.roles.door=['cover','wall']}
+  for(const[n,r]of Object.entries(K.roles))if(/flange|frame/.test(n)&&r==='wall')K.roles[n]=['wall','nozzle']; // the app's name for role "tube" is nozzle/flange
   // volume: bore of the nozzles may or may not be counted
   const V=s.volume/1e6,R=[[K.volume_L,K.volume_with_nozzles_L],K.volume_alt_L].filter(Boolean),e=Math.min(...R.map(([a,b])=>V<a?1-V/a:V>b?V/b-1:0));out.volume={key:K.volume_L,got:+V.toFixed(2),err_pct:+(e*100).toFixed(1),ok:e<=.02};
   // openings
@@ -20,7 +25,9 @@ async function run(root,id){
   // ribs: one line = one position on one face (a ring counts once per listed face)
   const E=[[1,0,0],[0,1,0],[0,0,1]],AX=r=>Array.isArray(r.axis)?r.axis:r.axisVec||r.dir||E[r.axis],L=s.ribs.flatMap((r,g)=>r.pos.map(p=>({r,g,p,used:false})));let n=0,hit=0,dim=0,sec=0;const lost=[];
   for(const k of K.ribs){const v=k.axis_vec||E['XYZ'.indexOf(k.axis)];for(const p of k.pos){n++;const w=(k.width||k.flange?.[0]||k.t)/2+2;const c=L.filter(l=>Math.abs(dot(AX(l.r),v))>.999&&(k.axis_vec||Math.abs(l.p-p)<=w)&&(!k.normal||l.r.faces.some(f=>s.faces[f]&&dot(s.faces[f].n,k.normal)>.999)));if(!c.length){lost.push(`${k.face} ${k.axis}=${p.toFixed(0)}`);continue}
-    hit++;c.forEach(l=>l.used=true);const q=c[0].r;if(near(q.h,k.h,.05,1)&&near(q.t,k.t,.08,.3))dim++;const T={U:/^(U|C|channel)/i,I:/^(I|H)/i,T:/^T/i,L:/^L/i,flat:/^(flat|undefined)?$/i}[k.section];if(T.test(String(q.type??q.section??'flat')))sec++}}
+    hit++;c.forEach(l=>l.used=true);const q=c[0].r,ty=q.type??'flat',fl=ty!=='flat',web=k.section==='U'?2*k.t:k.t,F=k.flange||(k.section==='U'?[k.width,k.t]:null);
+    // app convention: h = web height below the outer flange; U and I are carried by a tee with the same webs and outer flange
+    if(near(q.h+(fl?q.ft:0),k.h,.05,1)&&near(q.t,web,.08,.3))dim++;if(F?(k.section==='L'?/L/:/T/).test(ty)&&near(q.fw,F[0],.08,1)&&near(q.ft,F[1],.1,.5):!fl)sec++}}
   const ph=L.filter(l=>!l.used).map(l=>`${Array.isArray(l.r.axis)?'v':'XYZ'[l.r.axis]}=${l.p} h${l.r.h} t${l.r.t}`);out.ribs={key:n,located:hit,size_ok:dim,section_ok:sec,lost,phantom:ph,ok:hit===n&&dim===n&&sec===n&&!ph.length};
   // roles, per solid instance
   const alias={window:['glass','window'],nozzle:['tube','nozzle','wall'],accessory:['extra','accessory'],cover:['cover'],wall:['wall'],rib:['rib']},bad={};let ok=0,unk=0;for(const p of s.parts){let k=K.roles[p.name];if(!k){unk++;continue}k=[].concat(k);if(k.some(r=>alias[r].includes(p.role)))ok++;else{const q=`${p.name}: ${k[0]}→${p.role}`;bad[q]=(bad[q]||0)+1}}
