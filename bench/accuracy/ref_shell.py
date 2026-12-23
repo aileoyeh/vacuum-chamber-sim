@@ -1,6 +1,6 @@
 # mid-surface S6 shell model in CalculiX, static + linear buckling. python3 ref_shell.py A|B|C|C1 <h>
 import gmsh,sys,subprocess,os,numpy as np,time,json,re
-case,h=sys.argv[1],float(sys.argv[2]); W='/home/user/vacuum-chamber-sim/bench/accuracy/ccx'; name=f'{case}sh_{h:g}'; E0,NU,P=193000.,.29,.101325
+case,h=sys.argv[1],float(sys.argv[2]); W=os.environ.get('CCXDIR') or os.path.join(os.path.dirname(os.path.abspath(__file__)),'ccx'); os.makedirs(W,exist_ok=True); name=f'{case}sh_{h:g}'; E0,NU,P=193000.,.29,.101325
 gmsh.initialize(); gmsh.option.setNumber('General.Terminal',0); o=gmsh.model.occ
 def rect(ax,x,L,H):  # full square of half size L..; returns surfaces of plane ax=x with |other|<=L
     k=[i for i in range(3) if i!=ax]; pts=[]

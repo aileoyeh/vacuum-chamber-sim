@@ -1,7 +1,7 @@
 # Independent reference: 1/8 symmetric solid model, gmsh 10-node tets + CalculiX. python3 ref_solid.py <case> <size_mm> [thin elements via size]
 import gmsh,sys,subprocess,os,numpy as np,time,json
 from scipy.spatial import cKDTree
-case,h=sys.argv[1],float(sys.argv[2]); W='/home/user/vacuum-chamber-sim/bench/accuracy/ccx'; name=f'{case}_{h:g}'
+case,h=sys.argv[1],float(sys.argv[2]); W=os.environ.get('CCXDIR') or os.path.join(os.path.dirname(os.path.abspath(__file__)),'ccx'); os.makedirs(W,exist_ok=True); name=f'{case}_{h:g}'
 E0,NU,P=193000.,.29,.101325; B=2000
 gmsh.initialize(); gmsh.option.setNumber('General.Terminal',0); o=gmsh.model.occ
 def box(lx,ly,lz): return (3,o.addBox(0,0,0,lx,ly,lz))
