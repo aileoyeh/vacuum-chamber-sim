@@ -139,7 +139,7 @@ function mated(solids,si,k){const s=solids[si],b=s.box;let best=null;for(const s
 
 /** 外部肋材:貼著腔壁外側的板條、型鋼或環。openings:開口(排除法蘭);skipS:已知不是肋的零件 */
 export function findRibs(solids,skin,used,R={},own=null,openings=[],skipS=new Set()){
-  const bvh=new BVH(skin.P,skin.T),out=[],idx=[],lost=[],flanges=[],domes=[],kinds=new Map(),
+  const bvh=new BVH(skin.P,skin.T),out=[],idx=[],lost=[],sup=[],flanges=[],domes=[],kinds=new Map(),
     put=(k,h,T,faces,pos,w,x)=>{const ty=x&&x.type!=='flat'?x:null,sg=ty?ty.type+ty.fw+'_'+ty.ft:'',g=out.find(r=>r.whole===!!w&&r.axis===k&&Math.abs(r.h-h)<.6&&Math.abs(r.t-T)<.3&&r.sg===sg&&r.faces.join()===faces.join());g?g.pos.push(pos):out.push({axis:k,h,t:T,faces,pos:[pos],whole:!!w,sg,...(ty?{type:ty.type,fw:ty.fw,ft:ty.ft}:{type:'flat'})})},
     // 換算說明:目前的肋材模型只有扁鋼、T、L
     say=x=>{if(!x||(x.type==='flat'&&x.nw<2))return;const m=x.type==='flat'?`扁鋼 ${x.h}×${x.t}`:`${x.type} 型 腹板 ${Math.round(x.h)}×${x.t}、翼板 ${Math.round(x.fw)}×${x.ft}`,k=x.nw>1||x.foot?`${x.kind} 以等效 ${m} 計算（${[x.nw>1?'兩側腹板厚度合併':'',x.foot?'貼壁側翼板不計，略偏保守':''].filter(Boolean).join('，')}）`:`${x.kind}：腹板 ${Math.round(x.h)}×${x.t}、翼板 ${Math.round(x.fw)}×${x.ft}`;kinds.set(k,(kinds.get(k)||0)+1)},seg=[];let whole=0;
@@ -165,7 +165,7 @@ export function findRibs(solids,skin,used,R={},own=null,openings=[],skipS=new Se
     if(!force&&openings.some(o=>{const e=[0,1,2].find(k=>Math.abs(o.n[k])>.99);if(e===undefined)return false;const c=b.lo.map((x,k)=>(x+b.hi[k])/2),x=(c[e]-o.c[e])*o.n[e],x0=x-b.size[e]/2;return b.size[e]>=8&&x>-60&&x<150&&x0<(o.wt||0)+5&&x0+b.size[e]>-3&&(!o.cover||(o.gap!==undefined&&x0<o.gap-1))&&[0,1,2].every(k=>k===e||(Math.abs(c[k]-o.c[k])<Math.max(5,o.b*.03)&&b.size[k]>o.b*.99&&b.size[k]<o.a*1.6+120))&&!s.bvh.ray(add(o.c,mul(o.n,x-b.size[e]/2-3)),o.n,1e-6,b.size[e]+6)})){flanges.push(si);return}
     const k=[0,1,2].sort((x,y)=>A[y]-A[x])[0],t=b.size[k],L=Math.max(...b.size);const short=!force&&(L<skin.D*.12||t>L*.15),flat=force||!(A[k]<tot*.6||t>60||(short&&(t>36||L<t*2.5)));if(!flat&&L<skin.D*.12)return;
     // 明顯伸出腔壁之外的長桿是機架或支撐,不是肋
-    if(!force&&L>skin.D*.12){const m=b.size.indexOf(L);if(b.lo[m]<box0.lo[m]-Math.max(60,L*.1)-wmax||b.hi[m]>box0.hi[m]+Math.max(60,L*.1)+wmax){const c=b.lo.map((x,k)=>(x+b.hi[k])/2),h=bvh.closest(c);if(h.d<250)lost.push(si);return}}
+    if(!force&&L>skin.D*.12){const m=b.size.indexOf(L);if(b.lo[m]<box0.lo[m]-Math.max(60,L*.1)-wmax||b.hi[m]>box0.hi[m]+Math.max(60,L*.1)+wmax){const c=b.lo.map((x,k)=>(x+b.hi[k])/2),h=bvh.closest(c),w=norm(nT(skin.P,skin.T,h.t));if(h.d<250&&Math.abs(w[m])<.5)sup.push(si);return}}
     const touch=(ax,tol)=>{const cont=new Map(),hs=[];let ca=0,at=null;for(let q=0;q<s.F.length;q++){const c=mul(add(add(get(s.P,s.T[3*q]),get(s.P,s.T[3*q+1])),get(s.P,s.T[3*q+2])),1/3),n=nT(s.P,s.T,q),a=len(n)/2,u=norm(n);if(ax!==null&&Math.abs(u[ax])>.9)continue;const h=bvh.closest(c),f=skin.faces[skin.F[h.t]],w=norm(nT(skin.P,skin.T,h.t)),d=dot(sub(c,h.p),w),t0=f.t0||0;
       if(dot(u,w)<-.95&&Math.abs(d-t0)<(force?6:tol)&&h.d<t0+(force?8:tol+.3)){cont.set(f.id,(cont.get(f.id)||0)+a);ca+=a;if(!at||a>at.a)at={a,c,n:w,f}}else if(dot(u,w)>.97&&d>t0+2)hs.push([d-t0,a])}return{cont,hs,ca,at}};
     if(flat&&(()=>{const{cont,hs,ca,at}=touch(k,1.2);
@@ -194,7 +194,7 @@ export function findRibs(solids,skin,used,R={},own=null,openings=[],skipS=new Se
   const inS=p=>solids.some(s=>{const h=s.bvh?.ray(p,[.5773,.5774,.5775],1e-6);return h&&dot(nT(s.P,s.T,h.tri),[1,1,1])>0});
   for(const r of mer){const F=r.faces.map(f=>skin.faces[f]).filter(f=>f.planar&&f.main);for(let i=0;i<F.length;i++)for(let j=i+1;j<F.length;j++){const a=F[i],b=F[j];if(Math.abs(dot(a.n,b.n))>.3)continue;
     for(const x of r.pos){const ax=[0,0,0];ax[r.axis]=x;const p=add(ax,add(mul(a.n,dot(a.c,a.n)+(a.t0||0)+r.h/2),mul(b.n,dot(b.c,b.n)+(b.t0||0)+r.h/2)));if(!inS(p))r.snip=true}}}
-  for(const r of mer)delete r.sg;return{ribs:mer,idx,whole,lost,flanges,domes:domes.filter(([a])=>skin.faces.some((f,i)=>f.main&&!f.planar&&own?.[i]===a)),fused,kinds:[...kinds].map(([k,n])=>k+(n>1?` ×${n}`:''))};
+  for(const r of mer)delete r.sg;return{ribs:mer,idx,whole,lost,sup,flanges,domes:domes.filter(([a])=>skin.faces.some((f,i)=>f.main&&!f.planar&&own?.[i]===a)),fused,kinds:[...kinds].map(([k,n])=>k+(n>1?` ×${n}`:''))};
 }
 
 /** 開口上的接管零件:同軸、從開口起一個接一個相接、中間貫通,才給出內徑與法蘭外徑 */

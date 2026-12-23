@@ -230,6 +230,7 @@ if(asm)for(const o of openings)if(o.out===undefined)o.out=Math.max(0,faces.reduc
     if(inn.size)warnings.push(`腔內有 ${inn.size} 個零件不算腔壁也不計強度：${list([...inn].map(label))}。`);
     if(dev.size)warnings.push(`接在接管外的設備不算腔體，容積與強度都不含：${list([...dev].map(label))}。`);
     if(rb.lost.length)warnings.push(`有 ${rb.lost.length} 個長型零件貼在腔壁外側，但沒有轉成肋材，強度計算不含它們：${list(rb.lost.map(label))}。若是補強件，請自行在該板面新增相當的肋材。`);
+    if(rb.sup.length)warnings.push(`有 ${rb.sup.length} 支長桿伸出腔體之外，當成機架或支撐，不計入強度：${list(rb.sup.map(label))}。`);
     if(rb.fused.length)warnings.push(`這些面的外側有一體的加厚或肋狀材料沒有轉成肋材，計算不含它們，結果可能偏保守（支腳、吊耳可不理會）：${list(rb.fused.map(f=>`${faces[f].name}（法向 ${faces[f].n.map(x=>x.toFixed(1)).join(', ')}）`))}。`);
     for(const[a,b]of rb.domes)if(walls.has(a))warnings.push(`${label(a)} 以法蘭面與 ${label(b)} 相接，形狀是圓頂，已併入腔體用薄殼計算（視為固接），不會另外列成門或蓋板。`);
     // 夠大卻接不上腔體的板件
