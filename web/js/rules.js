@@ -28,9 +28,9 @@ export const SURF={raw:['未清潔',5],clean:['一般清洗',1],ep:['電解拋�
 export function weldEval(w,cfg,t,mat){
   const S=Math.min(mat.Sy/1.5,mat.Su/3.5)*(mat.weldK||1)*cfg.eff,a=.707*cfg.leg,Sw=.55/.707*S,ks=w.sec?.5:1;let mx=0,at=-1;const U=new Float32Array(w.nodes.length);if(cfg.type==='none')return{max:0,at,U};
   const two=cfg.type!=='fillet1',k=two?2:1,r=cfg.type==='stitch'?cfg.ratio:1;
-  for(let i=0;i<w.nodes.length;i++){const[N,V,T,M]=[0,1,2,3].map(j=>Math.abs(w.Q[4*i+j]));
-    let u=Math.max(Math.hypot(N/t,Math.sqrt(3)*Math.hypot(w.sec?0:V,T)/t)/S,Math.hypot(N/t+ks*6*M/(t*t),Math.sqrt(3)*Math.hypot(ks*V,T)/t)/(1.5*S));
-    if(cfg.type!=='full'){const fn=two?N/(2*a)+M/(a*(t+a)):N/a+6*(M+N*(t/2+cfg.leg/3))/(a*a);u=Math.max(u,Math.hypot(fn,V/(k*a),T/(k*a))/(Sw*r))}
+  for(let i=0;i<w.nodes.length;i++){const[N0,V0,T0,M0]=[0,1,2,3].map(j=>Math.abs(w.Q[4*i+j]));
+    let u=Math.max(Math.hypot(N0/t,Math.sqrt(3)*Math.hypot(w.sec?0:V0,T0)/t)/S,Math.hypot(N0/t+ks*6*M0/(t*t),Math.sqrt(3)*Math.hypot(ks*V0,T0)/t)/(1.5*S));
+    if(cfg.type!=='full'){const[N,V,T,M]=w.Qp&&cfg.type==='stitch'?[0,1,2,3].map(j=>Math.abs(w.Qp[4*i+j])):[N0,V0,T0,M0],fn=two?N/(2*a)+M/(a*(t+a)):N/a+6*(M+N*(t/2+cfg.leg/3))/(a*a);u=Math.max(u,Math.hypot(fn,V/(k*a),T/(k*a))/(Sw*r))}
     U[i]=u;if(u>mx){mx=u;at=i}}
   return{max:mx,at,U}}
 
@@ -108,6 +108,8 @@ export function summarize(model,res,skin,design){
   o.mass=mass;o.lambda=res.lambda?.[0]??null;return o}
 /** 點是否在焊道旁 d mm 內 */
 function weldNear(model,design,d){const{P}=model,S=[];for(const w of model.welds)if(weldCfg(design,w).type!=='none')for(const[a,b]of w.edges)S.push([3*a,3*b]);return p=>S.some(([a,b])=>{let l=0,t=0;for(let i=0;i<3;i++){l+=(P[b+i]-P[a+i])**2;t+=(p[i]-P[a+i])*(P[b+i]-P[a+i])}t=Math.max(0,Math.min(1,t/l));let x=0;for(let i=0;i<3;i++)x+=(p[i]-P[a+i]-t*(P[b+i]-P[a+i]))**2;return x<d*d})}
+/** 間斷焊已知每段焊長時的節距(段長 ÷ 焊接比例);未填回傳 0 */
+export const pitchOf=design=>w=>{const c=weldCfg(design,w);return c.type==='stitch'&&c.seg>0?c.seg/c.ratio:0};
 export function weldCfg(design,w){return design.skip?.weld?NOWELD:design.weld.over[w.key]||(w.one||w.bolt?NOWELD:design.weld[w.kind])}
 export function checks(sum,res,model,skin,design,pd){
   const mat=MATERIALS[design.mat],L=design.lim,p=design.press.atm*1e-6,c=[],pc=x=>x<=1?(x>.85?'warn':'ok'):'bad';
@@ -119,7 +121,7 @@ export function checks(sum,res,model,skin,design,pd){
   add('defl','最大變形',`${sum.u.v.toFixed(3)} mm`,`≤ ${L.defl} mm`,sum.u.v/L.defl,'加高肋材最有效：剛性與肋高三次方成正比');
   if(sum.lambda)add('buck','挫曲安全倍數',`${sum.lambda>999?'> 999':sum.lambda.toFixed(1)} 倍`,`≥ ${L.buck} 倍`,L.buck/sum.lambda,'縮短無支撐長度：增加環肋數量');
   let w=null;for(const x of res.welds){const e=weldEval(x,weldCfg(design,x),x.t||model.regions[x.region].t,mat);x.ev=e;if(!w||e.max>w.ev.max)w=x}
-  if(w&&!design.skip?.weld)add('weld','焊道利用率',`${(w.ev.max*100).toFixed(0)} %`,'≤ 100 %',w.ev.max,'加大焊腳、提高間斷焊比例，或改全滲透');
+  if(w&&!design.skip?.weld)add('weld','焊道利用率',`${(w.ev.max*100).toFixed(0)} %`,'≤ 100 %',w.ev.max,`加大焊腳、提高間斷焊比例，或改全滲透。${w.Qp?`喉部受力以一個節距 ${Math.round(w.pitch)} mm 平均，肋的兩端都要有焊段`:'受力取 50 mm 長度平均，這是本工具的假設值，請由焊接人員確認'}`);
   const same=new Map();portList(skin,design).forEach(x=>{if(x.p.type==='pump'||x.p.type==='off'||design.skip?.port&&!x.o.cover||design.skip?.cover&&x.o.cover)return;const e=coverEval(x.o,x.p,p,mat),k=[portName(x),x.p.t,e.s.toFixed(1)].join(),h=same.get(k);if(h){h.k++;h.c.name=h.base+' ×'+h.k;return}same.set(k,{k:1,base:`${portName(x)} 厚 ${x.p.t}${x.o.win?.k&&x.p.type!=='window'?e.corner?'（窗孔角落）':'（含視窗孔）':''}`});add('port-'+x.ref,same.get(k).base,`${e.s.toFixed(1)} MPa`,`≤ ${e.allow.toFixed(0)} MPa`,e.u,`${e.corner?'加大窗孔圓角，或':''}厚度至少 ${Math.ceil(e.tmin)} mm${sealD(x.o,x.p)>x.o.d+.5?`（以密封圈直徑 ${sealD(x.o,x.p).toFixed(0)} mm 計算）`:''}`);same.get(k).c=c.at(-1)});
   skin.openings.forEach((o,i)=>{const w=winOf(o,design.ports[i]);if(!w||design.skip?.cover)return;const e=coverEval({round:w.round,d:w.a,a:w.a,b:w.b},{type:'window',t:w.t,gm:w.gm},p,mat);add('win',`門上視窗(${PANES[w.gm].name}) ${w.round?'Ø'+w.a:w.a+'×'+w.b} 厚 ${w.t}`,`${e.s.toFixed(1)} MPa`,`≤ ${e.allow} MPa`,e.u,`視窗厚度至少 ${Math.ceil(e.tmin)} mm`)});
   if(pd)add('pump','抽氣到目標壓力',pd.tTarget?fmtT(pd.tTarget):'達不到',`≤ ${L.time} 分`,pd.tTarget?pd.tTarget/60/L.time:9,'加大抽速或管徑、縮短管長、改善表面處理');

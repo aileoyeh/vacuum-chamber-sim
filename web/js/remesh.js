@@ -139,11 +139,11 @@ export function buildShell(skin,design,h,log=()=>{}){
     let fl=-1;if(r.type!=='flat'){fl=regions.length;regions.push({type:'rib',rib:r.id,line:li,t:r.ft||r.t,flange:true})}
     const Hh=r.h,nl=Math.max(4,Math.round(Hh/Math.max(h*.8,1))),dirs=new Map();
     // 外轉角:兩面的肋各自垂直伸到轉角,中間另外補一塊四邊形,不再用斜接的長條扇形
-    const cor=new Map(),nf=(v,f)=>{let d=[0,0,0];for(const x of vn[v])if(x[2]===f)d=add(d,mul(x[0],x[1]));d=norm(d);return norm(sub(d,mul(axis,dot(d,axis))))},E=L.map(([a,b])=>{const c=[...new Set(vn[a].map(x=>x[2]))].filter(f=>fs.has(f)&&vn[b].some(x=>x[2]===f));return[a,b,c.length>1?eFace.get(ekey(a,b))?.find(f=>fs.has(f))??c[0]:c[0]]});
+    const cor=new Map(),stop=new Map(),nf=(v,f)=>{let d=[0,0,0];for(const x of vn[v])if(x[2]===f)d=add(d,mul(x[0],x[1]));d=norm(d);return norm(sub(d,mul(axis,dot(d,axis))))},E=L.map(([a,b])=>{const c=[...new Set(vn[a].map(x=>x[2]))].filter(f=>fs.has(f)&&vn[b].some(x=>x[2]===f));return[a,b,c.length>1?eFace.get(ekey(a,b))?.find(f=>fs.has(f))??c[0]:c[0]]});
     {const inc=new Map();for(const[a,b,f]of E)for(const[v,w]of[[a,b],[b,a]]){if(!inc.has(v))inc.set(v,[]);inc.get(v).push([f,w])}
-      for(const[v,I]of inc){if(I.length!==2||I[0][0]===I[1][0])continue;const n1=nf(v,I[0][0]),n2=nf(v,I[1][0]),c=dot(n1,n2),u=(w,n)=>dot(sub(get(q.P,w),get(q.P,v)),n);if(c<.71&&c>-.71&&u(I[0][1],n2)<0&&u(I[1][1],n1)<0)cor.set(v,{f:[I[0][0],I[1][0]],n:[n1,n2]})}}
-    const dir=(v,f)=>{const c=cor.get(v);if(c)return c.n[c.f.indexOf(f)];if(!dirs.has(v)){let d=lsq(vn[v].filter(x=>fs.has(x[2])),()=>1);d=sub(d,mul(axis,dot(d,axis)));const l=len(d);dirs.set(v,l>.3?d:norm(d))}return dirs.get(v)};
-    const root=(v,f)=>regions[cor.has(v)?f:vn[v].find(x=>fs.has(x[2]))[2]].t/2;
+      for(const[v,I]of inc){if(I.length!==2||I[0][0]===I[1][0])continue;const n1=nf(v,I[0][0]),n2=nf(v,I[1][0]),c=dot(n1,n2),u=(w,n)=>dot(sub(get(q.P,w),get(q.P,v)),n);if(c<.71&&c>-.71&&u(I[0][1],n2)<0&&u(I[1][1],n1)<0)(r.snip?stop:cor).set(v,{f:[I[0][0],I[1][0]],n:[n1,n2]})}}
+    const dir=(v,f)=>{const c=cor.get(v)||stop.get(v);if(c)return c.n[c.f.indexOf(f)];if(!dirs.has(v)){let d=lsq(vn[v].filter(x=>fs.has(x[2])),()=>1);d=sub(d,mul(axis,dot(d,axis)));const l=len(d);dirs.set(v,l>.3?d:norm(d))}return dirs.get(v)};
+    const root=(v,f)=>regions[cor.has(v)||stop.has(v)?f:vn[v].find(x=>fs.has(x[2]))[2]].t/2;
     const node=(v,k,f)=>{if(k===0)return v;const d=dir(v,f),key=v+':'+k+':'+nl+':'+Hh+':'+d.map(x=>Math.round(x*20));let n=nodeAt.get(key);if(n===undefined){n=q.P.length/3;q.P.push(...add(get(q.P,v),mul(d,(root(v,f)+Hh)*k/nl)));nodeAt.set(key,n)}return n};
     const side=(n0,s)=>{if(s===0)return n0;const key='f'+li+':'+n0+':'+s;let n=nodeAt.get(key);if(n===undefined){n=q.P.length/3;q.P.push(...add(get(q.P,n0),mul(axis,s)));nodeAt.set(key,n)}return n};
     const quad=(A,B,C,D,k,g)=>{if(k%2)q.T.push(A,B,C,A,C,D);else q.T.push(A,B,D,B,C,D);q.R.push(g,g)},w=r.fw||r.h*.6,S=r.type==='T'?[-w/2,0,w/2]:[0,w/2,w],plate=(a,b)=>{if(fl>=0)for(let i=0;i<2;i++)quad(side(a,S[i]),side(b,S[i]),side(b,S[i+1]),side(a,S[i+1]),1,fl)};
@@ -155,7 +155,7 @@ export function buildShell(skin,design,h,log=()=>{}){
     ribs.push({line:li,rib:r.id,e0,e1:q.R.length,edges:L})});
   // 8b. 門框:沿開口邊加一圈外伸板(斷面由 STEP 量測)
   skin.openings.forEach((o,i)=>{if(!o.cover||!o.frame||design.ports[i].noframe)return;const cap=skin.faces.length+i,L=[];for(const[id,E]of lines)if(id[0]==='b'&&id.slice(1).split('_').map(Number).includes(cap))L.push(...E);if(!L.length)return;
-    const reg=regions.length,{w,t}=o.frame,nl=Math.max(2,Math.round(w/Math.max(h*.8,1))),K=new Map(),D=new Map();regions.push({type:'rib',rib:-1,port:i,frame:true,t});
+    const reg=regions.length,{w,t}=o.frame,nl=Math.max(4,Math.round(w/Math.max(h*.8,1))),K=new Map(),D=new Map();regions.push({type:'rib',rib:-1,port:i,frame:true,t});
     const dir=v=>{if(!D.has(v)){const W=vn[v].filter(x=>regions[x[2]].type==='wall'&&Math.abs(dot(x[0],o.n))<.7);let d=lsq(W,()=>1);d=sub(d,mul(o.n,dot(d,o.n)));D.set(v,{d,t:Math.max(...W.map(x=>regions[x[2]].t))/2})}return D.get(v)},node=(v,k)=>{if(!k)return v;const key=v+':'+k;let n=K.get(key);if(n===undefined){const q0=dir(v);n=q.P.length/3;q.P.push(...add(get(q.P,v),mul(q0.d,(q0.t+w)*k/nl)));K.set(key,n)}return n};
     for(let[a,b]of L){if(dot(cross(sub(get(q.P,b),get(q.P,a)),dir(a).d),o.n)<0)[a,b]=[b,a];for(let k=0;k<nl;k++){const A=node(a,k),B=node(b,k),C=node(b,k+1),E=node(a,k+1);if(k%2)q.T.push(A,B,C,A,C,E);else q.T.push(A,B,E,B,C,E);q.R.push(reg,reg)}}});
   // 9. 焊道線：肋根部 + 面與面夾角 > 25° 的接縫

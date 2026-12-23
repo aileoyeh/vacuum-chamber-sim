@@ -166,6 +166,10 @@ export function findRibs(solids,skin,used,R={},own=null,openings=[],skipS=new Se
   const mer=[];for(const r of out){const g=mer.find(q=>q.whole===r.whole&&q.sg===r.sg&&q.axis===r.axis&&q.h===r.h&&q.t===r.t&&miss(q,r)&&miss(r,q));if(g){g.faces=[...new Set([...g.faces,...r.faces])];g.pos=[...new Set([...g.pos,...r.pos])].sort((a,b)=>a-b)}else mer.push(r)}
   // 一體材料:厚度量測時明顯超過板厚、又不在已辨識的肋或開口附近
   const fused=[];for(const f of skin.faces){if(!f.main||!f.planar||!f.t0||!f.tk)continue;let U=0,n=0,W=0;for(const[p,th,w]of f.tk){W+=w;if(th<f.t0*1.6||th<f.t0+6)continue;if(mer.some(r=>r.faces.includes(f.id)&&r.pos.some(x=>Math.abs(p[r.axis]-x)<Math.max(r.t,r.fw||0)/2+3)))continue;if(openings.some(o=>{const d=sub(p,o.c),x=dot(d,o.n);return Math.abs(dot(o.n,f.n))<.3?Math.abs(x)<60:len(d)<o.d*.6+60}))continue;U+=w;n++}if(n>3&&U>W*.025)fused.push(f.id)}
+  // 環肋在外轉角是否真的相連:取轉角外側方塊的中心,在任何實體內才算相連;有一角是空的就標 snip(兩面的肋各自到轉角為止)
+  const inS=p=>solids.some(s=>{const h=s.bvh?.ray(p,[.5773,.5774,.5775],1e-6);return h&&dot(nT(s.P,s.T,h.tri),[1,1,1])>0});
+  for(const r of mer){const F=r.faces.map(f=>skin.faces[f]).filter(f=>f.planar&&f.main);for(let i=0;i<F.length;i++)for(let j=i+1;j<F.length;j++){const a=F[i],b=F[j];if(Math.abs(dot(a.n,b.n))>.3)continue;
+    for(const x of r.pos){const ax=[0,0,0];ax[r.axis]=x;const p=add(ax,add(mul(a.n,dot(a.c,a.n)+(a.t0||0)+r.h/2),mul(b.n,dot(b.c,b.n)+(b.t0||0)+r.h/2)));if(!inS(p))r.snip=true}}}
   for(const r of mer)delete r.sg;return{ribs:mer,idx,whole,lost,flanges,domes:domes.filter(([a])=>skin.faces.some((f,i)=>f.main&&!f.planar&&own?.[i]===a)),fused,kinds:[...kinds].map(([k,n])=>k+(n>1?` ×${n}`:''))};
 }
 

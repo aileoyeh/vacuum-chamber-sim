@@ -109,7 +109,7 @@ function partialChol(A,m,np){const NB=48,W=new Float64Array(m*NB);
 /**
  * model: {P,T,R,regions,nSkin,welds}, mat(region)->{E,nu}, p[MPa] 外壓-內壓, fix:null|Set(節點)
  */
-export function solveShell(model,mat,p,{fix=null,buckling=true,loadStiff=true,progress=()=>{},pins=null,force=null,rigidDoor=false}={}){
+export function solveShell(model,mat,p,{pitch=null,fix=null,buckling=true,loadStiff=true,progress=()=>{},pins=null,force=null,rigidDoor=false}={}){
   const{P,T,R,regions}=model,n=P.length/3,ne=R.length,S=model.solver??=new Solver(P,T);
   const isSkin=e=>regions[R[e]].type!=='rib',isDoor=e=>!rigidDoor&&regions[R[e]].cover,
     // 門與蓋板只靠密封面壓住,不參與腔壁受力:勁度縮到可忽略(只讓圖面跟著開口邊移動),壓力改由 doorLoad 放到開口邊
@@ -150,11 +150,11 @@ export function solveShell(model,mat,p,{fix=null,buckling=true,loadStiff=true,pr
     const seen=new Set();for(const v0 of nd.keys()){if(seen.has(v0))continue;seen.add(v0);const st=[v0];while(st.length){const v=st.pop();for(const[u]of nb.get(v)){if(seen.has(u))continue;seen.add(u);const d=sub(get(P,u),get(P,v)),x=nd.get(u);if(dot(x.s,d)*(Math.sign(dot(nd.get(v).s,d))||1)<0)x.s=mul(x.s,-1);st.push(u)}}}
     const val=new Map();for(const[v,x]of nd){const s=norm(x.s),nn=norm(sub(x.n,mul(s,dot(x.n,s)))),d=cross(s,nn);val.set(v,[dot(x.F,d),dot(x.F,nn),dot(x.F,s),dot(x.M,s)])}
     // 線力取固定長度(50 mm 或兩個板厚,取大者)內的平均:單一節點的尖峰會隨網格變細一直變大;銲道有延性,可在這個長度內重新分配(遠小於一般容許的 150 倍喉厚)
-    const tw=Math.max(25,regions[w.elems?R[w.elems[0]]:w.face].t),nodes=[...val.keys()],Q=new Float32Array(nodes.length*4);nodes.forEach((v,i)=>{const D=new Map([[v,0]]),st=[v],q=[0,0,0,0];let W=0;
+    const tw0=Math.max(25,regions[w.elems?R[w.elems[0]]:w.face].t),nodes=[...val.keys()],smooth=tw=>{const Q=new Float32Array(nodes.length*4);nodes.forEach((v,i)=>{const D=new Map([[v,0]]),st=[v],q=[0,0,0,0];let W=0;
       for(let z=0;z<st.length;z++){const a=st[z],d0=D.get(a);for(const[b,l]of nb.get(a))if(d0+l<tw*1.5+l/2&&!(D.get(b)<=d0+l)){st.push(b);D.set(b,d0+l)}}
       for(const[a,d]of D){const L=nd.get(a).L,h=L/2,o=a===v?Math.min(L,2*tw):Math.max(0,Math.min(tw,d+h)-Math.max(-tw,d-h));if(o<=0)continue;W+=o;const x=val.get(a);for(let k=0;k<4;k++)q[k]+=x[k]/L*o}
-      for(let k=0;k<4;k++)Q[4*i+k]=q[k]/W});
-    return{key:w.key,kind:w.kind,rib:w.rib,faces:w.faces,face:w.face,region:w.elems?R[w.elems[0]]:w.face,length:len0,edges:w.edges,nodes,Q}});
+      for(let k=0;k<4;k++)Q[4*i+k]=q[k]/W});return Q},Q=smooth(tw0),pt=pitch?.(w)||0,Qp=pt>2*tw0?smooth(pt/2):null; // 已知每段焊長的間斷焊:一段承擔一個節距的受力
+    return{key:w.key,kind:w.kind,rib:w.rib,faces:w.faces,face:w.face,region:w.elems?R[w.elems[0]]:w.face,length:len0,edges:w.edges,nodes,Q,...(Qp?{Qp,pitch:pt}:{})}});
   // 挫曲
   let modes=null;
   if(buckling){progress('挫曲特徵值分析',.65);const KL=new Float64Array(324),{ptr,col}=S,KG=new Float64Array(36*col.length); // 6x6 塊稀疏列
@@ -176,7 +176,7 @@ export function solveShell(model,mat,p,{fix=null,buckling=true,loadStiff=true,pr
     const e=triEig(al,be),pos=e.w.filter(x=>x>1e-9);modes=pos.slice(0,3).map(x=>1/x);
     if(pos.length){const ph=new Float64Array(6*n);for(let j=0;j<al.length;j++){const c=e.V[j*al.length];for(let i=0;i<ph.length;i++)ph[i]+=c*q[j][i]}let mx=0;for(let v=0;v<n;v++)mx=Math.max(mx,Math.hypot(ph[6*v],ph[6*v+1],ph[6*v+2]));modes.shape=Float32Array.from({length:3*n},(_,i)=>ph[6*((i/3)|0)+i%3]/mx)}}
   // 自由支撐：扣除剛體運動
-  if(!fix?.size&&!pins)u=removeRigid(P,u,model.nSkin);
+  if(!fix?.size&&!pins)u=removeRigid(P,u,wallW(model));
   const U=new Float32Array(3*n);for(let v=0;v<n;v++)for(let k=0;k<3;k++)U[3*v+k]=u[6*v+k];
   return{U,sOut,sIn,sMem,welds,lambda:modes?Array.from(modes):null,mode:modes?.shape||null,full:u};
 }
@@ -219,7 +219,9 @@ function triEig(al,be){const n=al.length,A=new Float64Array(n*n),V=new Float64Ar
     for(let p=0;p<n;p++)for(let q=p+1;q<n;q++){const a=A[p*n+q];if(Math.abs(a)<1e-300)continue;const th=(A[q*n+q]-A[p*n+p])/(2*a),t=Math.sign(th||1)/(Math.abs(th)+Math.sqrt(th*th+1)),c=1/Math.sqrt(t*t+1),s=t*c;
       for(let k=0;k<n;k++){const x=A[k*n+p],y=A[k*n+q];A[k*n+p]=c*x-s*y;A[k*n+q]=s*x+c*y}for(let k=0;k<n;k++){const x=A[p*n+k],y=A[q*n+k];A[p*n+k]=c*x-s*y;A[q*n+k]=s*x+c*y}for(let k=0;k<n;k++){const x=V[k*n+p],y=V[k*n+q];V[k*n+p]=c*x-s*y;V[k*n+q]=s*x+c*y}}}
   const id=Array.from({length:n},(_,i)=>i).sort((a,b)=>A[b*n+b]-A[a*n+a]),W=new Float64Array(n*n);id.forEach((c,j)=>{for(let k=0;k<n;k++)W[k*n+j]=V[k*n+c]});return{w:id.map(i=>A[i*n+i]),V:W}}
-function removeRigid(P,u,N){let c=[0,0,0],m=[0,0,0];for(let v=0;v<N;v++)for(let k=0;k<3;k++){c[k]+=P[3*v+k]/N;m[k]+=u[6*v+k]/N}
-  const I=[0,0,0,0,0,0,0,0,0],h=[0,0,0];for(let v=0;v<N;v++){const r=[0,1,2].map(k=>P[3*v+k]-c[k]),d=[0,1,2].map(k=>u[6*v+k]-m[k]),x=cross(r,d),q=dot(r,r);for(let i=0;i<3;i++){h[i]+=x[i];for(let j=0;j<3;j++)I[i*3+j]+=(i===j?q:0)-r[i]*r[j]}}
+/** 節點權重 = 所屬壁面面積(正規化);門蓋與肋不算,平移基準才不會隨網格疏密改變 */
+function wallW({P,T,R,regions}){const W=new Float64Array(P.length/3);let S=0;for(const only of[true,false]){for(let e=0;e<R.length;e++){const y=regions[R[e]]?.type;if(only?y!=='wall':y==='rib')continue;const a=get(P,T[3*e]),A=len(cross(sub(get(P,T[3*e+1]),a),sub(get(P,T[3*e+2]),a)));S+=A;for(let j=0;j<3;j++)W[T[3*e+j]]+=A/3}if(S)break}return W.map(w=>w/S)}
+function removeRigid(P,u,W){const N=W.length;let c=[0,0,0],m=[0,0,0];for(let v=0;v<N;v++)if(W[v])for(let k=0;k<3;k++){c[k]+=P[3*v+k]*W[v];m[k]+=u[6*v+k]*W[v]}
+  const I=[0,0,0,0,0,0,0,0,0],h=[0,0,0];for(let v=0;v<N;v++){if(!W[v])continue;const r=[0,1,2].map(k=>P[3*v+k]-c[k]),d=[0,1,2].map(k=>u[6*v+k]-m[k]),x=cross(r,d),q=dot(r,r);for(let i=0;i<3;i++){h[i]+=x[i]*W[v];for(let j=0;j<3;j++)I[i*3+j]+=((i===j?q:0)-r[i]*r[j])*W[v]}}
   const c0=cross(I.slice(3,6),I.slice(6,9)),D=dot(I.slice(0,3),c0),c1=cross(I.slice(6,9),I.slice(0,3)),c2=cross(I.slice(0,3),I.slice(3,6)),w=[0,1,2].map(k=>(c0[k]*h[0]+c1[k]*h[1]+c2[k]*h[2])/D);
   const o=Float64Array.from(u);for(let v=0;v<u.length/6;v++){const r=[0,1,2].map(k=>P[3*v+k]-c[k]),x=cross(w,r);for(let k=0;k<3;k++){o[6*v+k]-=m[k]+x[k];o[6*v+3+k]-=w[k]}}return o}
