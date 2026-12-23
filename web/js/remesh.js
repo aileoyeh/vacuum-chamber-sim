@@ -153,6 +153,11 @@ export function buildShell(skin,design,h,log=()=>{}){
       const g=(i,j)=>{if(!j)return node(v,i,f1);if(!i)return node(v,j,f2);const k=i*(nl+1)+j;let n=G.get(k);if(n===undefined){const s=i/nl,t=j/nl;n=q.P.length/3;q.P.push(...add(p0,add(mul(n1,s*(1-t)*z1+s*t*al),mul(n2,t*(1-s)*z2+s*t*be))));G.set(k,n)}return n};
       for(let i=0;i<nl;i++)for(let j=0;j<nl;j++)quad(g(i,j),g(i+1,j),g(i+1,j+1),g(i,j+1),i+j,reg);for(let j=0;j<nl;j++){plate(g(nl,j),g(nl,j+1));plate(g(j+1,nl),g(j,nl))}}
     ribs.push({line:li,rib:r.id,e0,e1:q.R.length,edges:L})});
+  // 8b. 門框:沿開口邊加一圈外伸板(斷面由 STEP 量測)
+  skin.openings.forEach((o,i)=>{if(!o.cover||!o.frame||design.ports[i].noframe)return;const cap=skin.faces.length+i,L=[];for(const[id,E]of lines)if(id[0]==='b'&&id.slice(1).split('_').map(Number).includes(cap))L.push(...E);if(!L.length)return;
+    const reg=regions.length,{w,t}=o.frame,nl=Math.max(2,Math.round(w/Math.max(h*.8,1))),K=new Map(),D=new Map();regions.push({type:'rib',rib:-1,port:i,frame:true,t});
+    const dir=v=>{if(!D.has(v)){const W=vn[v].filter(x=>regions[x[2]].type==='wall'&&Math.abs(dot(x[0],o.n))<.7);let d=lsq(W,()=>1);d=sub(d,mul(o.n,dot(d,o.n)));D.set(v,{d,t:Math.max(...W.map(x=>regions[x[2]].t))/2})}return D.get(v)},node=(v,k)=>{if(!k)return v;const key=v+':'+k;let n=K.get(key);if(n===undefined){const q0=dir(v);n=q.P.length/3;q.P.push(...add(get(q.P,v),mul(q0.d,(q0.t+w)*k/nl)));K.set(key,n)}return n};
+    for(let[a,b]of L){if(dot(cross(sub(get(q.P,b),get(q.P,a)),dir(a).d),o.n)<0)[a,b]=[b,a];for(let k=0;k<nl;k++){const A=node(a,k),B=node(b,k),C=node(b,k+1),E=node(a,k+1);if(k%2)q.T.push(A,B,C,A,C,E);else q.T.push(A,B,E,B,C,E);q.R.push(reg,reg)}}});
   // 9. 焊道線：肋根部 + 面與面夾角 > 25° 的接縫
   const welds=tubes;for(const r of ribs)welds.push({key:`rib${r.rib}#${ribLines[r.line].i}`,kind:'rib',rib:r.rib,edges:r.edges,elems:[r.e0,r.e1]});
   const e2t=new Map();for(let t=0;t<q.R.length;t++)if(regions[q.R[t]].type!=='rib'&&regions[q.R[t]].type!=='tube')for(let j=0;j<3;j++){const k=ekey(q.T[3*t+j],q.T[3*t+(j+1)%3]);if(!e2t.has(k))e2t.set(k,[]);e2t.get(k).push(t)}
