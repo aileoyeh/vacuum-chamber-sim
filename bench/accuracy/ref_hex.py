@@ -13,9 +13,10 @@ def line(br,hs,hf):  # breakpoints, small size at breakpoints flagged 1
     return np.array(x)
 a,t=(250,12) if case=='A' else (300,8); hf=t/nl*1.3
 if case=='A': ax=[line([(0,0),(a,1),(a+t,1)],h,hf)]*3; solid=lambda c:(np.max(c,0)<a+t)&(np.max(c,0)>a)
-elif case=='C':
+elif case in('C','CS'):
     ax=[line([(0,0),(96,1),(104,1),(a,1),(a+t,1),(a+t+50,0)],h,hf)]*3
     solid=lambda c:(np.max(c,0)>a)&((np.max(c,0)<a+t)|np.any((c>96)&(c<104),0))
+    if case=='CS': full_=solid; solid=lambda c:full_(c)&(np.sum(c>a+t,0)<2)  # ribs end at the outer wall corner, no corner square
 else:
     l=line([(0,0),(a,1),(a+t,1),(a+t+50,0)],h,hf); ax=[line([(0,1),(4,1),(196,1),(204,1),(a,1),(a+t,1)],h,hf),l,l]
     solid=lambda c:(np.max(c,0)>a)&(c[0]<a+t)&((np.max(c,0)<a+t)|(c[0]<4)|((c[0]>196)&(c[0]<204)))
