@@ -1,4 +1,5 @@
 // 等向性三角網格重劃 + 特徵線保留 + 肋材擠出 → 殼元素網格
+import{flange}from'./flanges.js';
 import{hyp,sub,add,mul,dot,len,cross,norm,get,ekey,BVH}from'./geometry.js';
 
 class Mesh{
@@ -125,6 +126,9 @@ export function buildShell(skin,design,h,log=()=>{}){
     const e0=q.R.length;for(let[a,b]of L){const r=sub(mul(add(get(q.P,a),get(q.P,b)),.5),e.c),up=cross(sub(get(q.P,b),get(q.P,a)),n);if(dot(up,r)<0)[a,b]=[b,a];
       for(let k=0;k<nl;k++){const A=k?mv(a,k):a,B=k?mv(b,k):b,C=mv(b,k+1),D=mv(a,k+1);if(k%2)q.T.push(A,B,C,A,C,D);else q.T.push(A,B,D,B,C,D);q.R.push(reg,reg)}}
     tubes.push({key:nk,kind:'nozzle',...id,edges:L,elems:[e0,q.R.length]})});
+  // 7c. STEP 裡已有接管零件、孔在腔壁上補平的開口:只記下焊道圓周與管子尺寸,受力在 fem.js 用管端公式估算
+  design.ports.forEach((p,i)=>{const o=skin.openings[i];if(!o.hole||p.nz||p.type==='off')return;const cap=regions.findIndex(r=>r.type==='cap'&&r.port===i),L=[];let face=-1;for(const[id,E]of lines)if(id[0]==='b'){const f=id.slice(1).split('_').map(Number);if(f.includes(cap)){L.push(...E);face=f.find(x=>x!==cap)}}if(!L.length)return;
+    const gap=(o.hole-o.d)/2,tw=gap>.4?gap:p.tw||flange(p.fl)?.tw||2;tubes.push({key:'h'+i,kind:'nozzle',port:i,edges:L,face,t:tw,tube:{c:o.c,a:gap>.4?o.hole/2:o.d/2+tw,tw,guess:!(gap>.4)}})});
   // 8. 肋材擠出(與壁面共節點的 T 接頭)
   const ribs=[],nodeAt=new Map();
   ribLines.forEach((rl,li)=>{const L=lines.get('r'+li);if(!L)return;const r=rl.rib,fs=new Set(r.faces),reg=regions.length;regions.push({type:'rib',rib:r.id,line:li,t:r.t});const axis=[0,0,0];axis[r.axis]=1;

@@ -1,5 +1,5 @@
 // 求解器驗證:與閉合解比較
-import{solveShell}from'../web/js/fem.js';
+import{solveShell,tubeRoot}from'../web/js/fem.js';
 const mat=()=>({E:193000,nu:.29}),E=193000,nu=.29;let fail=0;
 const chk=(name,got,ref,tol)=>{const e=got/ref-1,ok=Math.abs(e)<=tol;if(!ok)fail++;console.log(`${ok?'PASS':'FAIL'}  ${name}: FEM ${got.toPrecision(5)}  理論 ${ref.toPrecision(5)}  誤差 ${(e*100).toFixed(2)}%`)};
 function grid(nx,ny,f,wrap=false,type='wall'){const P=[],T=[];const id=(i,j)=>(wrap?i%nx:i)*(ny+1)+j;for(let i=0;i<(wrap?nx:nx+1);i++)for(let j=0;j<=ny;j++)P.push(...f(i/nx,j/ny));for(let i=0;i<nx;i++)for(let j=0;j<ny;j++){const a=id(i,j),b=id(i+1,j),c=id(i+1,j+1),d=id(i,j+1);if((i+j)%2)T.push(a,b,c,a,c,d);else T.push(a,b,d,b,c,d)}
@@ -24,4 +24,13 @@ for(const[nm,cl]of[['固定邊',1],['簡支邊',0]]){const a=500,t=10,p=.101325,
   const D=1/(12),c1=-(3+v)*(R*R+b*b)/(32*D*(1+v)),c2=-(3+v)*R*R*b*b/(16*D*(1-v)),w=r=>r**4/(64*D)+c1*r*r+c2*Math.log(r);chk('環形門板 變形',k.kd,w(b)-w(R),.02);chk('環形門板 反力平衡',k.react,k.load,.005);
   const s=plateK({x:0,y:0,a:500,b:500,r:0},[]);chk('無孔方板 應力(Timoshenko .2874)',s.ks,.2874*500**2,.02);
   const q=plateK({x:0,y:0,a:702,b:500,r:20},[{x:0,y:90,a:400,b:220,r:12.5}],25),u=16/.101325;chk('偏心方孔門板 應力(對照 CalculiX)',q.ks,1686.82*u,.1);chk('偏心方孔門板 孔角(對照 CalculiX)',q.kc,2537.97*u,.1);chk('偏心方孔門板 變形(對照 CalculiX)',q.kd,104.005*193000*64/(.101325*.91),.03)}
+{ // 接管根部:板中央接一支管,外緣加均勻彎矩或面內拉力,殼有限元素的管根彎矩對照 tubeRoot(e=0:焊道在板中面)
+  const run=({a,tw,tp,Ro,Lt,m0=0,s0=0,uni})=>{const nc=48,nr=26,nl=16,P=[],T=[],R=[],ring=(r,z)=>{for(let j=0;j<nc;j++)P.push(r*Math.cos(2*Math.PI*j/nc),r*Math.sin(2*Math.PI*j/nc),z)},at=(i,j)=>i*nc+j%nc,tb=(i,j)=>(i?nr+i:0)*nc+j%nc;
+    for(let i=0;i<=nr;i++)ring(a*(Ro/a)**(i/nr),0);for(let i=1;i<=nl;i++)ring(a,Lt*(i/nl)**1.6);const q=(A,B,C,D,g,k)=>{k%2?T.push(A,B,C,A,C,D):T.push(A,B,D,B,C,D);R.push(g,g)};
+    for(let i=0;i<nr;i++)for(let j=0;j<nc;j++)q(at(i,j),at(i+1,j),at(i+1,j+1),at(i,j+1),0,i+j);const e0=R.length;for(let i=0;i<nl;i++)for(let j=0;j<nc;j++)q(tb(i,j),tb(i,j+1),tb(i+1,j+1),tb(i+1,j),1,i+j);
+    const f=new Float64Array(2*P.length),dl=2*Math.PI*Ro/nc,edges=[];for(let j=0;j<nc;j++){const c=Math.cos(2*Math.PI*j/nc),s=Math.sin(2*Math.PI*j/nc),v=6*at(nr,j);f[v]=s0*tp*c*dl;f[v+1]=s0*tp*s*dl;f[v+3]=-(uni?0:m0*s)*dl;f[v+4]=m0*c*dl;edges.push([at(0,j),at(0,j+1)])}
+    const w=solveShell({P:Float64Array.from(P),T:Int32Array.from(T),R:Int32Array.from(R),regions:[{type:'wall',t:tp},{type:'rib',t:tw}],welds:[{key:'x',kind:'nozzle',edges,elems:[e0,R.length]}],nSkin:(nr+1)*nc},mat,0,{buckling:false,force:f}).welds[0];
+    let M=0;for(let i=0;i<w.nodes.length;i++)M=Math.max(M,Math.abs(w.Q[4*i+3]));return[M,tubeRoot({a:a+tw/2,tw,tp,sb:6*m0/tp**2,sm:s0,p:0,E,nu,e:0,k:1}).M]};
+  chk('接管根部彎矩(板受均勻彎曲)',...run({a:50,tw:3,tp:12,Ro:600,Lt:120,m0:1000}),.07);chk('接管根部彎矩(板受面內拉力)',...run({a:50,tw:3,tp:12,Ro:600,Lt:120,s0:100}),.1);
+  const[u,r]=run({a:50,tw:3,tp:12,Ro:600,Lt:120,m0:1000,uni:1}),ok=u<=r;if(!ok)fail++;console.log(`${ok?'PASS':'FAIL'}  接管根部彎矩(單向彎曲):公式偏保守 FEM ${u.toFixed(0)} ≤ ${r.toFixed(0)}`)}
 console.log(fail?`${fail} 項未通過`:'全部通過');process.exit(fail?1:0);

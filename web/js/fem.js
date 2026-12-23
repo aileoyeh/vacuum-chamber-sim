@@ -137,7 +137,7 @@ export function solveShell(model,mat,p,{fix=null,buckling=true,loadStiff=true,pr
   const sOut=avg((e,c)=>vm(top,9*e+3*c)),sIn=avg((e,c)=>vm(bot,9*e+3*c)),sMem=avg(e=>vm(Nm,3*e));
   // 焊道線力：側板元素節點力 / 分配長度
   progress('焊道受力',.6);
-  const welds=model.welds.map(w=>{const nd=new Map();for(const[a,b]of w.edges){const d=sub(get(P,b),get(P,a)),l=len(d);for(const v of[a,b]){let x=nd.get(v);if(!x)nd.set(v,x={L:0,F:[0,0,0],M:[0,0,0],s:[0,0,0],n:[0,0,0],g:[0,0,0]});x.L+=l/2;x.s=add(x.s,dot(x.s,d)<0?mul(d,-1):d)}}
+  const welds=model.welds.map(w=>{if(w.tube)return tubeWeld(model,w,mat,p,top,bot);const nd=new Map();for(const[a,b]of w.edges){const d=sub(get(P,b),get(P,a)),l=len(d);for(const v of[a,b]){let x=nd.get(v);if(!x)nd.set(v,x={L:0,F:[0,0,0],M:[0,0,0],s:[0,0,0],n:[0,0,0],g:[0,0,0]});x.L+=l/2;x.s=add(x.s,dot(x.s,d)<0?mul(d,-1):d)}}
     let len0=0;for(const[a,b]of w.edges)len0+=len(sub(get(P,b),get(P,a)));
     const list=[];if(w.elems)for(let e=w.elems[0];e<w.elems[1];e++)list.push(e);else for(let e=0;e<ne;e++)if(R[e]===w.face)list.push(e);
     for(const e of list){const vs=[0,1,2].map(j=>T[3*e+j]);if(!vs.some(v=>nd.has(v)))continue;const K=Ke(e),a=get(P,vs[0]),nn=cross(sub(get(P,vs[1]),a),sub(get(P,vs[2]),a));
@@ -171,6 +171,18 @@ export function solveShell(model,mat,p,{fix=null,buckling=true,loadStiff=true,pr
 }
 /** v、Kv 對 (q,Kq) 作 K 內積正交化 */
 function ortho(v,kv,q,Kq){const n=v.length;let a=0,b=0,c=0,d=0;for(let k=0;k<n;k+=6){a+=v[k]*Kq[k]+v[k+4]*Kq[k+4];b+=v[k+1]*Kq[k+1]+v[k+5]*Kq[k+5];c+=v[k+2]*Kq[k+2];d+=v[k+3]*Kq[k+3]}const s=a+b+c+d;for(let k=0;k<n;k++){v[k]-=s*q[k];kv[k]-=s*Kq[k]}}
+/**
+ * 接管根部線力 [N,V,T,M](每單位長度)。腔壁開孔受均勻彎矩與膜力時孔邊會轉動、張開,短管以半無限長圓筒的邊緣剛度抵抗;加上外壓對封閉管端的推力。
+ * sb、sm:孔附近腔壁的彎曲/膜應力;e:焊道離腔壁中面的距離。1.1 = 單向與雙向彎曲中取最不利者(以 von Mises 換算主彎矩)。
+ */
+export function tubeRoot({a,tw,tp,sb,sm,p,E,nu,e=tp/2,k=1.1}){const Dt=E*tw**3/(12*(1-nu*nu)),Dp=E*tp**3/(12*(1-nu*nu)),r=a-tw/2,b=(3*(1-nu*nu))**.25/Math.sqrt(r*tw),m=k*sb*tp*tp/6;
+  const q=1+2*b*Dt*a/(Dp*(1-nu)),f=2*m*a/(Dp*(1-nu*nu))/q,w=2*sm*a/E+p*r*r/(E*tw)+f*e; // q:腔壁本身也會轉動而讓掉一部分
+  return{N:p*a/2,V:2*b*b*Dt*f+4*b**3*Dt*w,M:2*b*Dt*f+2*b*b*Dt*w/q}}
+function tubeWeld(model,w,mat,p,top,bot){const{P,T,R,regions}=model,{c,a,tw}=w.tube,g=regions[w.face],m=mat(g);let sb=0,sm=0;const lim=Math.max(3*a,a+1.2*model.h);
+  for(let e=0;e<R.length;e++){if(R[e]!==w.face)continue;const q=[0,1,2].map(k=>(P[3*T[3*e]+k]+P[3*T[3*e+1]+k]+P[3*T[3*e+2]+k])/3-c[k]),d=len(q);if(d>lim+g.t)continue;const av=g=>{const s=[0,1,2].map(k=>(top[9*e+k]+top[9*e+3+k]+top[9*e+6+k]+g*(bot[9*e+k]+bot[9*e+3+k]+bot[9*e+6+k]))/6);return Math.sqrt(Math.max(0,s[0]**2+s[1]**2-s[0]*s[1]+3*s[2]**2))};sb=Math.max(sb,av(-1));sm=Math.max(sm,av(1))}
+  // 彎矩與徑向剪力由腔壁變形強迫產生,屬二次應力;ASME VIII-2 容許 3S(一次應力 1.5S 的兩倍),因此折半後與 1.5S 比較
+  const F=tubeRoot({a,tw,tp:g.t,sb,sm,p,E:m.E,nu:m.nu}),nodes=[...new Set(w.edges.flat())],Q=new Float32Array(nodes.length*4);nodes.forEach((v,i)=>Q.set([Math.abs(F.N),F.V/2,0,F.M/2],4*i));
+  return{key:w.key,kind:w.kind,port:w.port,face:w.face,region:w.face,t:tw,tube:{a,tw,guess:w.tube.guess,sb,sm},length:2*Math.PI*a,edges:w.edges,nodes,Q}}
 /** xy 平面上的平板:各元素形心的彎矩 [Mxx,Myy,Mxy](每單位長度) */
 export function plateMoments(model,E,nu,u){const{P,T,R,regions}=model,ne=R.length,o=new Float64Array(3*ne);for(let e=0;e<ne;e++){const f=frame(P,T[3*e],T[3*e+1],T[3*e+2]),A=f.x[1]*f.y[2]/2,ul=localU(u,T,e,f),t=regions[R[e]].t,c=E*t**3/(12*(1-nu*nu)),k=mm(dktB(f.x,f.y,A,1/3,1/3),BI.map(i=>ul[i]),3,9,1);
     const a=c*(k[0]+nu*k[1]),b=c*(nu*k[0]+k[1]),q=c*(1-nu)/2*k[2],x=f.e1[0],y=f.e1[1]; // 元素座標 → 全域
