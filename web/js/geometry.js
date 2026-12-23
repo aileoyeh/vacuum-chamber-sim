@@ -5,60 +5,78 @@ export const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],len=a=>Math.hypot(a[0],a[1
 export const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],norm=a=>{const l=len(a)||1;return[a[0]/l,a[1]/l,a[2]/l]};
 export const get=(P,i)=>[P[3*i],P[3*i+1],P[3*i+2]];
 
-/** 三角形 BVH:最近點與射線查詢 */
+/** 三角形 BVH:最近點與射線查詢。節點與三角形座標攤平成 typed array,查詢時不配置物件 */
+const STK=new Int32Array(256),DST=new Float64Array(256),CP3=new Float64Array(3);
 export class BVH{
-  constructor(P,T,ids){
-    this.P=P;this.T=T;const n=ids?ids.length:T.length/3;this.ids=ids?Int32Array.from(ids):Int32Array.from({length:n},(_,i)=>i);
-    this.nodes=[];const c=new Float64Array(T.length);
-    for(const t of this.ids)for(let k=0;k<3;k++)c[3*t+k]=(P[3*T[3*t]+k]+P[3*T[3*t+1]+k]+P[3*T[3*t+2]+k])/3;
-    this.c=c;if(n)this.build(0,n);
+  /** 第一次查詢時才建樹;建構後不可再改動 P、T 的既有內容 */
+  constructor(P,T,ids){this.P=P;this.T=T;this.src=[P,T,ids];this.n=ids?ids.length:T.length/3}
+  init(){
+    const[P,T,ids]=this.src,n=this.n;this.src=null;this.ids=ids?Int32Array.from(ids):Int32Array.from({length:n},(_,i)=>i);
+    const c=new Float64Array(T.length);for(const t of this.ids)for(let k=0;k<3;k++)c[3*t+k]=(P[3*T[3*t]+k]+P[3*T[3*t+1]+k]+P[3*T[3*t+2]+k])/3;
+    // bb:每節點 6 值;L/R:子節點(葉節點 L=-1,三角形範圍 A..B);tv:依葉節點順序排列的三頂點
+    const N=Math.max(1,n);this.bb=new Float64Array(12*N);this.L=new Int32Array(2*N).fill(-1);this.R=new Int32Array(2*N);this.A=new Int32Array(2*N);this.B=new Int32Array(2*N);this.nn=0;
+    if(n)this.build(0,n,P,T,c);const V=this.tv=new Float64Array(9*n);for(let i=0;i<n;i++)for(let j=0;j<3;j++){const v=3*T[3*this.ids[i]+j];V[9*i+3*j]=P[v];V[9*i+3*j+1]=P[v+1];V[9*i+3*j+2]=P[v+2]}
   }
-  build(a,b){
-    const{P,T,ids,c,nodes}=this,me=nodes.length,bb=[1e30,1e30,1e30,-1e30,-1e30,-1e30];nodes.push(null);
-    for(let i=a;i<b;i++)for(let j=0;j<3;j++){const v=T[3*ids[i]+j];for(let k=0;k<3;k++){const x=P[3*v+k];if(x<bb[k])bb[k]=x;if(x>bb[k+3])bb[k+3]=x}}
-    if(b-a<=6){nodes[me]={bb,a,b};return me}
+  build(a,b,P,T,c){
+    const ids=this.ids,me=this.nn++;let x0=1e30,y0=1e30,z0=1e30,x1=-1e30,y1=-1e30,z1=-1e30;
+    for(let i=a;i<b;i++)for(let j=0;j<3;j++){const v=3*T[3*ids[i]+j],x=P[v],y=P[v+1],z=P[v+2];if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;if(z<z0)z0=z;if(z>z1)z1=z}
+    this.bb.set([x0,y0,z0,x1,y1,z1],6*me);this.A[me]=a;this.B[me]=b;if(b-a<=6)return me;
     const lo=[1e30,1e30,1e30],hi=[-1e30,-1e30,-1e30];for(let i=a;i<b;i++)for(let k=0;k<3;k++){const x=c[3*ids[i]+k];if(x<lo[k])lo[k]=x;if(x>hi[k])hi[k]=x}
     let ax=0;for(let k=1;k<3;k++)if(hi[k]-lo[k]>hi[ax]-lo[ax])ax=k;
     ids.subarray(a,b).sort((x,y)=>c[3*x+ax]-c[3*y+ax]);const m=(a+b)>>1;
-    const l=this.build(a,m),r=this.build(m,b);nodes[me]={bb,l,r};return me;
+    const l=this.build(a,m,P,T,c),r=this.build(m,b,P,T,c);this.L[me]=l;this.R[me]=r;return me;
   }
+  /** 點到節點包圍盒距離平方 */
+  d2(m,x,y,z){const b=this.bb,o=6*m,u=x<b[o]?b[o]-x:x>b[o+3]?x-b[o+3]:0,v=y<b[o+1]?b[o+1]-y:y>b[o+4]?y-b[o+4]:0,w=z<b[o+2]?b[o+2]-z:z>b[o+5]?z-b[o+5]:0;return u*u+v*v+w*w}
   closest(p){
-    let best=1e30,bp=null,bt=-1;if(!this.nodes.length)return null;const st=[0];
-    const d2=bb=>{let s=0;for(let k=0;k<3;k++){const v=p[k]<bb[k]?bb[k]-p[k]:p[k]>bb[k+3]?p[k]-bb[k+3]:0;s+=v*v}return s};
-    while(st.length){const n=this.nodes[st.pop()];if(d2(n.bb)>=best)continue;
-      if(n.l===undefined){for(let i=n.a;i<n.b;i++){const t=this.ids[i],q=closestTri(p,get(this.P,this.T[3*t]),get(this.P,this.T[3*t+1]),get(this.P,this.T[3*t+2])),d=sub(p,q),s=dot(d,d);if(s<best){best=s;bp=q;bt=t}}}
-      else{const L=this.nodes[n.l],R=this.nodes[n.r];if(d2(L.bb)<d2(R.bb))st.push(n.r,n.l);else st.push(n.l,n.r)}}
-    return{p:bp,d:Math.sqrt(best),t:bt};
+    if(!this.n)return null;if(this.src)this.init();const{L,R,A,B,tv}=this,x=p[0],y=p[1],z=p[2];let best=1e30,bi=-1,bx=0,by=0,bz=0,sp=1;STK[0]=0;DST[0]=this.d2(0,x,y,z);
+    while(sp){const m=STK[--sp];if(DST[sp]>=best)continue;
+      if(L[m]<0){for(let i=A[m];i<B[m];i++){closestTri(x,y,z,tv,9*i);const u=x-CP3[0],v=y-CP3[1],w=z-CP3[2],s=u*u+v*v+w*w;if(s<best){best=s;bi=i;bx=CP3[0];by=CP3[1];bz=CP3[2]}}}
+      else{const l=L[m],r=R[m],dl=this.d2(l,x,y,z),dr=this.d2(r,x,y,z);if(dl<dr){STK[sp]=r;DST[sp++]=dr;STK[sp]=l;DST[sp++]=dl}else{STK[sp]=l;DST[sp++]=dl;STK[sp]=r;DST[sp++]=dr}}}
+    return{p:bi<0?null:[bx,by,bz],d:Math.sqrt(best),t:bi<0?-1:this.ids[bi]};
   }
-  /** 最近交點距離(> eps),無則 null */
-  ray(o,d,eps=1e-6,max=1e30){
-    let best=max,bt=-1;if(!this.nodes.length)return null;const st=[0],inv=d.map(x=>1/(x||1e-300));
-    while(st.length){const n=this.nodes[st.pop()],bb=n.bb;let t0=0,t1=best;
-      for(let k=0;k<3;k++){let a=(bb[k]-1e-7-o[k])*inv[k],b=(bb[k+3]+1e-7-o[k])*inv[k];if(a>b){const x=a;a=b;b=x}if(a>t0)t0=a;if(b<t1)t1=b}
-      if(t0>t1)continue;
-      if(n.l===undefined){for(let i=n.a;i<n.b;i++){const t=this.ids[i],a=get(this.P,this.T[3*t]),e1=sub(get(this.P,this.T[3*t+1]),a),e2=sub(get(this.P,this.T[3*t+2]),a),h=cross(d,e2),det=dot(e1,h);
-        if(Math.abs(det)<1e-14)continue;const s=sub(o,a),u=dot(s,h)/det;if(u<-1e-9||u>1+1e-9)continue;const q=cross(s,e1),v=dot(d,q)/det;if(v<-1e-9||u+v>1+1e-9)continue;const w=dot(e2,q)/det;if(w>eps&&w<best){best=w;bt=t}}}
-      else st.push(n.l,n.r)}
-    return bt<0?null:{t:best,tri:bt};
+  /** 射線進入節點包圍盒的距離;沒碰到或比 best 遠則 -1 */
+  enter(m,ox,oy,oz,ix,iy,iz,best){const b=this.bb,o=6*m;let t0=0,t1=best,u=(b[o]-1e-7-ox)*ix,v=(b[o+3]+1e-7-ox)*ix;if(u>v){const x=u;u=v;v=x}if(u>t0)t0=u;if(v<t1)t1=v;
+    u=(b[o+1]-1e-7-oy)*iy;v=(b[o+4]+1e-7-oy)*iy;if(u>v){const x=u;u=v;v=x}if(u>t0)t0=u;if(v<t1)t1=v;
+    u=(b[o+2]-1e-7-oz)*iz;v=(b[o+5]+1e-7-oz)*iz;if(u>v){const x=u;u=v;v=x}if(u>t0)t0=u;if(v<t1)t1=v;return t0>t1?-1:t0}
+  /** any=true 時碰到任一三角形就回傳其索引,否則找最近者;距離放在 this.hit */
+  cast(ox,oy,oz,dx,dy,dz,eps,max,any){
+    if(!this.n)return-1;if(this.src)this.init();const{L,R,A,B,tv}=this,ix=1/(dx||1e-300),iy=1/(dy||1e-300),iz=1/(dz||1e-300);let best=max,bi=-1,sp=0;const e0=this.enter(0,ox,oy,oz,ix,iy,iz,best);if(e0<0)return-1;STK[0]=0;DST[0]=e0;sp=1;
+    while(sp){const m=STK[--sp];if(DST[sp]>best)continue;
+      if(L[m]<0){for(let i=A[m];i<B[m];i++){const q=9*i,ax=tv[q],ay=tv[q+1],az=tv[q+2],ux=tv[q+3]-ax,uy=tv[q+4]-ay,uz=tv[q+5]-az,vx=tv[q+6]-ax,vy=tv[q+7]-ay,vz=tv[q+8]-az,
+          hx=dy*vz-dz*vy,hy=dz*vx-dx*vz,hz=dx*vy-dy*vx,det=ux*hx+uy*hy+uz*hz;if(Math.abs(det)<1e-14)continue;
+          const sx=ox-ax,sy=oy-ay,sz=oz-az,u=(sx*hx+sy*hy+sz*hz)/det;if(u<-1e-9||u>1+1e-9)continue;
+          const qx=sy*uz-sz*uy,qy=sz*ux-sx*uz,qz=sx*uy-sy*ux,v=(dx*qx+dy*qy+dz*qz)/det;if(v<-1e-9||u+v>1+1e-9)continue;
+          const w=(vx*qx+vy*qy+vz*qz)/det;if(w>eps&&w<best){best=w;bi=i;if(any){this.hit=w;return this.ids[i]}}}}
+      else{const l=L[m],r=R[m],a=this.enter(l,ox,oy,oz,ix,iy,iz,best),b=this.enter(r,ox,oy,oz,ix,iy,iz,best);
+        if(a>=0&&b>=0){if(a<b){STK[sp]=r;DST[sp++]=b;STK[sp]=l;DST[sp++]=a}else{STK[sp]=l;DST[sp++]=a;STK[sp]=r;DST[sp++]=b}}else if(a>=0){STK[sp]=l;DST[sp++]=a}else if(b>=0){STK[sp]=r;DST[sp++]=b}}}
+    this.hit=best;return bi<0?-1:this.ids[bi];
   }
+  /** 最近交點 {t:距離(> eps),tri},無則 null */
+  ray(o,d,eps=1e-6,max=1e30){const i=this.cast(o[0],o[1],o[2],d[0],d[1],d[2],eps,max,false);return i<0?null:{t:this.hit,tri:i}}
 }
-function closestTri(p,a,b,c){
-  const ab=sub(b,a),ac=sub(c,a),ap=sub(p,a),d1=dot(ab,ap),d2=dot(ac,ap);if(d1<=0&&d2<=0)return a;
-  const bp=sub(p,b),d3=dot(ab,bp),d4=dot(ac,bp);if(d3>=0&&d4<=d3)return b;
-  const vc=d1*d4-d3*d2;if(vc<=0&&d1>=0&&d3<=0)return add(a,mul(ab,d1/(d1-d3)));
-  const cp=sub(p,c),d5=dot(ab,cp),d6=dot(ac,cp);if(d6>=0&&d5<=d6)return c;
-  const vb=d5*d2-d1*d6;if(vb<=0&&d2>=0&&d6<=0)return add(a,mul(ac,d2/(d2-d6)));
-  const va=d3*d6-d5*d4;if(va<=0&&d4-d3>=0&&d5-d6>=0)return add(b,mul(sub(c,b),(d4-d3)/(d4-d3+d5-d6)));
-  const k=1/(va+vb+vc);return add(a,add(mul(ab,vb*k),mul(ac,vc*k)));
+/** 點 (x,y,z) 到三角形 V[q..q+8] 的最近點,寫入 CP3 */
+function closestTri(x,y,z,V,q){
+  const ax=V[q],ay=V[q+1],az=V[q+2],bx=V[q+3],by=V[q+4],bz=V[q+5],cx=V[q+6],cy=V[q+7],cz=V[q+8],ux=bx-ax,uy=by-ay,uz=bz-az,vx=cx-ax,vy=cy-ay,vz=cz-az,px=x-ax,py=y-ay,pz=z-az,set=(a,b,c)=>{CP3[0]=a;CP3[1]=b;CP3[2]=c};
+  const d1=ux*px+uy*py+uz*pz,d2=vx*px+vy*py+vz*pz;if(d1<=0&&d2<=0)return set(ax,ay,az);
+  const rx=x-bx,ry=y-by,rz=z-bz,d3=ux*rx+uy*ry+uz*rz,d4=vx*rx+vy*ry+vz*rz;if(d3>=0&&d4<=d3)return set(bx,by,bz);
+  const vc=d1*d4-d3*d2;if(vc<=0&&d1>=0&&d3<=0){const k=d1/(d1-d3);return set(ax+ux*k,ay+uy*k,az+uz*k)}
+  const sx=x-cx,sy=y-cy,sz=z-cz,d5=ux*sx+uy*sy+uz*sz,d6=vx*sx+vy*sy+vz*sz;if(d6>=0&&d5<=d6)return set(cx,cy,cz);
+  const vb=d5*d2-d1*d6;if(vb<=0&&d2>=0&&d6<=0){const k=d2/(d2-d6);return set(ax+vx*k,ay+vy*k,az+vz*k)}
+  const va=d3*d6-d5*d4;if(va<=0&&d4-d3>=0&&d5-d6>=0){const k=(d4-d3)/(d4-d3+d5-d6);return set(bx+(cx-bx)*k,by+(cy-by)*k,bz+(cz-bz)*k)}
+  const k=1/(va+vb+vc),g=vb*k,h=vc*k;return set(ax+(ux*g+vx*h),ay+(uy*g+vy*h),az+(uz*g+vz*h));
 }
 export const ekey=(a,b)=>a<b?a*67108864+b:b*67108864+a;
 
 /** 將 occt 輸出的單一實體頂點焊合 */
 function weld(m,tol){
-  const p=m.position,map=new Map(),P=[],re=new Int32Array(p.length/3),q=1/tol;
-  for(let i=0;i<re.length;i++){const x=p[3*i],y=p[3*i+1],z=p[3*i+2],X=Math.floor(x*q),Y=Math.floor(y*q),Z=Math.floor(z*q);let f=-1;
-    for(let a=-1;a<2&&f<0;a++)for(let b=-1;b<2&&f<0;b++)for(let c=-1;c<2;c++){const k=map.get((X+a)+','+(Y+b)+','+(Z+c));if(k!==undefined&&Math.hypot(P[3*k]-x,P[3*k+1]-y,P[3*k+2]-z)<tol){f=k;break}}
-    if(f<0){f=P.length/3;P.push(x,y,z);map.set(X+','+Y+','+Z,f)}re[i]=f}
+  const p=m.position,n=p.length/3,P=[],re=new Int32Array(n),q=1/tol;
+  // 格點雜湊(開鏈):每個格子只留最後放入的頂點
+  let cap=16;while(cap<2*n)cap*=2;const head=new Int32Array(cap).fill(-1),next=new Int32Array(n),val=new Int32Array(n),C=new Float64Array(3*n),mask=cap-1;let ne=0;
+  const hash=(x,y,z)=>(Math.imul(x|0,73856093)^Math.imul(y|0,19349663)^Math.imul(z|0,83492791))&mask,find=(x,y,z,h)=>{for(let e=head[h];e>=0;e=next[e])if(C[3*e]===x&&C[3*e+1]===y&&C[3*e+2]===z)return e;return-1};
+  for(let i=0;i<n;i++){const x=p[3*i],y=p[3*i+1],z=p[3*i+2],X=Math.floor(x*q),Y=Math.floor(y*q),Z=Math.floor(z*q);let f=-1;
+    for(let a=-1;a<2&&f<0;a++)for(let b=-1;b<2&&f<0;b++)for(let c=-1;c<2;c++){const e=find(X+a,Y+b,Z+c,hash(X+a,Y+b,Z+c));if(e<0)continue;const k=val[e];if(Math.hypot(P[3*k]-x,P[3*k+1]-y,P[3*k+2]-z)<tol){f=k;break}}
+    if(f<0){f=P.length/3;P.push(x,y,z);const h=hash(X,Y,Z);let e=find(X,Y,Z,h);if(e<0){e=ne++;C[3*e]=X;C[3*e+1]=Y;C[3*e+2]=Z;next[e]=head[h];head[h]=e}val[e]=f}re[i]=f}
   const T=[],F=[];m.faces.forEach((fc,k)=>{for(let t=fc.first;t<=fc.last;t++){const a=re[m.index[3*t]],b=re[m.index[3*t+1]],c=re[m.index[3*t+2]];if(a!==b&&b!==c&&a!==c){T.push(a,b,c);F.push(k)}}});
   return{P,T,F};
 }
@@ -79,22 +97,25 @@ export function extractSkin(meshes,M,Ro={}){
     return{...w,name:m.name,vol,open:open/cnt.size>0.002,nf:m.faces.length}});
   let best=null,asm=null;
   const flipIn=s=>{if(s.vol<0)for(let t=0;t<s.F.length;t++){const x=s.T[3*t+1];s.T[3*t+1]=s.T[3*t+2];s.T[3*t+2]=x}};
-  const inside=(s,si)=>{const hit=new Float64Array(s.nf),area=new Float64Array(s.nf);
-    for(let t=0;t<s.F.length;t++){const n=norm(triN(s.P,s.T,t)),u=norm(cross(n,Math.abs(n[0])<.7?[1,0,0]:[0,1,0])),v=cross(n,u),
-      rays=[n];for(let k=0;k<6;k++)rays.push(add(mul(n,.5),add(mul(u,.866*Math.cos(k*Math.PI/3+.3)),mul(v,.866*Math.sin(k*Math.PI/3+.3)))));
+  const inside=(s,si)=>{const hit=new Float64Array(s.nf),area=new Float64Array(s.nf),tot=new Float64Array(s.nf),sure=new Int8Array(s.nf),many=solids.length>1,eps=tol*5,R=new Float64Array(21);
+    for(let t=0;t<s.F.length;t++)tot[s.F[t]]+=len(triN(s.P,s.T,t))/2;
+    for(let t=0;t<s.F.length;t++){const f=s.F[t];if(sure[f])continue;const n=norm(triN(s.P,s.T,t)),u=norm(cross(n,Math.abs(n[0])<.7?[1,0,0]:[0,1,0])),v=cross(n,u);
+      for(let j=0;j<3;j++)R[j]=n[j];for(let k=0;k<6;k++){const a=.866*Math.cos(k*Math.PI/3+.3),b=.866*Math.sin(k*Math.PI/3+.3);for(let j=0;j<3;j++)R[3*k+3+j]=n[j]*.5+(u[j]*a+v[j]*b)}
       // 被包圍程度：法向 + 6 條傾斜射線打到自身的比例
-      for(const[p,w]of samples(s.P,s.T,t,solids.length>1?cell*2:cell)){area[s.F[t]]+=w;let h=0,ms=0;for(const d of rays){if(s.bvh.ray(p,d,tol*5))h++;else if(++ms>3&&solids.length>1)break}hit[s.F[t]]+=w*h/7}}
-    const inner=Array.from(hit,(h,i)=>h>area[i]*0.6);
+      for(const[p,w]of samples(s.P,s.T,t,many?cell*2:cell)){area[f]+=w;let h=0,ms=0;for(let d=0;d<21;d+=3){if(s.bvh.cast(p[0],p[1],p[2],R[d],R[d+1],R[d+2],eps,1e30,true)>=0)h++;else if(++ms>3&&many)break}hit[f]+=w*h/7}
+      // 剩下的取樣已不可能改變「命中 > 60%」的結論時,這個面就不必再算
+      if(hit[f]>tot[f]*.600001)sure[f]=1;else if(hit[f]+tot[f]-area[f]<tot[f]*.599999)sure[f]=2}
+    const inner=Array.from(hit,(h,i)=>sure[i]?sure[i]===1:h>area[i]*0.6);
     // 內壁面的連通元件
     const e2f=new Map(),par=Array.from({length:s.nf},(_,i)=>i),find=i=>{while(par[i]!==i)i=par[i]=par[par[i]];return i};
     for(let t=0;t<s.F.length;t++)if(inner[s.F[t]])for(let j=0;j<3;j++){const k=ekey(s.T[3*t+j],s.T[3*t+(j+1)%3]),o=e2f.get(k);if(o===undefined)e2f.set(k,s.F[t]);else par[find(o)]=find(s.F[t])}
-    const comp=new Map();for(let f=0;f<s.nf;f++)if(inner[f]){const r=find(f);if(!comp.has(r))comp.set(r,{fs:[],area:0});const c=comp.get(r);c.fs.push(f);c.area+=area[f]}
+    const comp=new Map();for(let f=0;f<s.nf;f++)if(inner[f]){const r=find(f);if(!comp.has(r))comp.set(r,{fs:[]});comp.get(r).fs.push(f)}
     for(const c of comp.values()){ // 以包圍體積(有向體積)挑出腔體
       const set=new Set(c.fs);let v=0,o=[0,0,0],n=0;for(let t=0;t<s.F.length;t++)if(set.has(s.F[t])){o=add(o,get(s.P,s.T[3*t]));n++}o=mul(o,1/n);
       for(let t=0;t<s.F.length;t++)if(set.has(s.F[t]))v-=dot(sub(get(s.P,s.T[3*t]),o),cross(sub(get(s.P,s.T[3*t+1]),o),sub(get(s.P,s.T[3*t+2]),o)))/6;
       if(c.fs.length>1||v>0){if(!best||v>best.v)best={v,set,si}}}
   };
-  solids.forEach((s,si)=>{s.bvh=new BVH(s.P,s.T);if(s.open)return;flipIn(s);if((Ro[si]&&Ro[si]!=='wall')||Object.values(Ro).filter(r=>r==='wall').length>1)return;if(solids.length>1){const lo=[1e30,1e30,1e30],hi=[-1e30,-1e30,-1e30];for(let i=0;i<s.P.length;i++){const k=i%3;lo[k]=Math.min(lo[k],s.P[i]);hi[k]=Math.max(hi[k],s.P[i])}const z=sub(hi,lo);if(len(z)<D*.3||Math.min(...z)<D*.05)return;
+  solids.forEach((s,si)=>{if(!s.open)flipIn(s);s.bvh=new BVH(s.P,s.T);if(s.open)return;if((Ro[si]&&Ro[si]!=='wall')||Object.values(Ro).filter(r=>r==='wall').length>1)return;if(solids.length>1){const lo=[1e30,1e30,1e30],hi=[-1e30,-1e30,-1e30];for(let i=0;i<s.P.length;i++){const k=i%3;lo[k]=Math.min(lo[k],s.P[i]);hi[k]=Math.max(hi[k],s.P[i])}const z=sub(hi,lo);if(len(z)<D*.3||Math.min(...z)<D*.05)return;
     const c=mul(add(lo,hi),.5);let h=0;for(let i=0;i<20;i++){const y=1-(i+.5)/10,q=Math.sqrt(1-y*y),a=i*2.39996;if(s.bvh.ray(c,[q*Math.cos(a),y,q*Math.sin(a)]))h++}if(h<11)return}inside(s,si)});
   const bigV=(hi[0]-lo[0])*(hi[1]-lo[1])*(hi[2]-lo[2]);let mode,src,keep,flip=1;
   const single=best;
