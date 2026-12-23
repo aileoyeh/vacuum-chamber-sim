@@ -23,6 +23,12 @@ for(const[nm,cl]of[['固定邊',1],['簡支邊',0]]){const a=500,t=10,p=.101325,
   chk('門板壓力移到開口邊 合力',F[1],p*520*520,1e-6);chk('門板壓力移到開口邊 合力矩(歸一)',1+Math.hypot(...M)/(p*520**3),1,1e-6);
   const r=solveShell(m,mat,p,{buckling:false}),at=(x,k)=>{let b=1e9,o;for(let e=0;e<m.R.length;e++)if(m.regions[m.R[e]].type==='wall')for(let j=0;j<3;j++){const v=m.T[3*e+j],d=Math.hypot(m.P[3*v]-x[0],m.P[3*v+1]-x[1],m.P[3*v+2]-x[2]);if(d<b){b=d;o=k?Math.max(r.sOut[3*e+j],r.sIn[3*e+j]):r.U[3*v]}}return o};
   chk('密封門方盒 開口邊內縮',at([-260,0,0])-at([260,0,0]),.3165,.03);chk('密封門方盒 側壁中央應力',at([260,255,0],1),11.84,.04);chk('密封門方盒 背板中央應力',at([0,510,0],1),9.81,.04)}
+{ // 外環肋方盒(內 600、板 8、肋 50×8):對照 CalculiX 實體 C3D20(bench/accuracy/REPORT.md)。應力取離交線一個板厚處與焊趾處
+  const{loadF}=await import('../tools/dev/lib.mjs'),{extractSkin}=await import('../web/js/geometry.js'),{buildShell}=await import('../web/js/remesh.js'),{summarize}=await import('../web/js/rules.js');
+  const s=extractSkin(await loadF(new URL('../bench/accuracy/models/C_ribbox.step',import.meta.url).pathname),null),D={mat:'sus304',faces:s.faces.map(()=>({t:8})),ports:[],extra:[],ribs:[0,1,2].map(axis=>({id:axis,axis,pos:[-100,100],h:50,t:8,type:'flat',faces:s.faces.filter(f=>Math.abs(f.n[axis])<.3).map(f=>f.id)}))},g=h=>{const m=buildShell(s,D,h),r=solveShell(m,mat,.101325);return{u:summarize(m,r,s,D),m,r}};
+  const A=g(44),B=g(31);chk('肋盒 變形(對照 S6 薄殼)',B.u.u.v,.1545,.03);chk('肋盒 板應力 離交線 1t(對照實體)',B.u.main.v,45,.12);chk('肋盒 焊趾應力(對照實體)',B.u.joint.v,68,.08);chk('肋盒 肋外緣應力(對照實體)',B.u.rib.v,34.1,.05);chk('肋盒 肋局部挫曲(對照 S6)',B.u.lambda,203,.08);
+  chk('肋盒 快速/標準網格 板應力一致',A.u.main.v,B.u.main.v,.1);const W=x=>Math.max(...x.r.welds.filter(w=>w.kind==='rib').flatMap(w=>w.nodes.map((_,i)=>Math.abs(w.Q[4*i]))));chk('肋盒 快速/標準網格 肋焊道線力一致',W(A),W(B),.1);
+  let tip=0;for(let e=0;e<B.m.R.length;e++)for(let j=0;j<3;j++){const v=B.m.T[3*e+j],q=[0,1,2].map(k=>Math.abs(B.m.P[3*v+k])).sort((a,b)=>b-a);if(q[0]>357&&q[1]>357)tip=Math.max(tip,B.r.sOut[3*e+j])}const ok=tip<8;if(!ok)fail++;console.log(`${ok?'PASS':'FAIL'}  肋環外角尖端不受力:${tip.toFixed(1)} MPa(實體約 2)`)}
 { // 焊道:手算值與型式排序
   const{weldEval,MATERIALS}=await import('../web/js/rules.js'),M=MATERIALS.sus304,S=205/1.5,u=(Q,cfg,t=10,x={})=>weldEval({nodes:[0],Q,...x},{leg:5,eff:1,ratio:.5,...cfg},t,M).max,a=.707*5;
   chk('全滲透 純膜 N/t = S',u([10*S,0,0,0],{type:'full'}),1,1e-3);chk('全滲透 純彎 6M/t² = 1.5S',u([0,0,0,1.5*S*100/6],{type:'full'}),1,1e-3);chk('雙面角焊 0.55S×焊腳面積',u([.55*S*10,0,0,0],{type:'fillet2'}),1,1e-3);

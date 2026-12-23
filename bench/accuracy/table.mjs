@@ -1,6 +1,6 @@
 // before/after table: node table.mjs <repo root> <out.json> <mesh> [name filter]. Uses the app's default settings; skins are cached in $SKINS
 import fs from'fs';import path from'path';import v8 from'v8';
-const[root,out,q='std',flt='']=process.argv.slice(2),R=path.resolve(root)+'/web/',C=process.env.SKINS,X=process.env.SAMPLES||path.join(import.meta.dirname,'../../samples_ext');
+const[root,out,q='std',flt='']=process.argv.slice(2),R=path.resolve(root)+'/web/',C=process.env.SKINS||'/tmp',X=process.env.SAMPLES||path.join(import.meta.dirname,'../../samples_ext');
 const[{buildShell},{solveShell},{summarize,regionMat,meshSize,checks,plateFor,MATERIALS,portList}]=await Promise.all(['remesh','fem','rules'].map(f=>import(R+`js/${f}.js`)));
 const L=['W','ten'].flatMap(d=>fs.readdirSync(X+'/'+d).filter(f=>/st[e]?p$/.test(f)).map(f=>d+'/'+f)).concat('user.step','ribbox').filter(f=>new RegExp(flt).test(f));
 export async function skin(f){const c=C+'/'+f.replace(/\W/g,'_')+'.v8';if(fs.existsSync(c))return v8.deserialize(fs.readFileSync(c));

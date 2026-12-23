@@ -145,9 +145,15 @@ export function solveShell(model,mat,p,{fix=null,buckling=true,loadStiff=true,pr
     const list=[];if(w.elems)for(let e=w.elems[0];e<w.elems[1];e++)list.push(e);else for(let e=0;e<ne;e++)if(R[e]===w.face)list.push(e);
     for(const e of list){const vs=[0,1,2].map(j=>T[3*e+j]);if(!vs.some(v=>nd.has(v)))continue;const K=Ke(e),a=get(P,vs[0]),nn=cross(sub(get(P,vs[1]),a),sub(get(P,vs[2]),a));
       for(let j=0;j<3;j++){const x=nd.get(vs[j]);if(!x)continue;x.n=add(x.n,mul(nn,dot(x.n,nn)<0?-1:1));for(let i=0;i<6;i++){let s=0;for(let q=0;q<3;q++)for(let k=0;k<6;k++)s+=K[(j*6+i)*18+q*6+k]*u[vs[q]*6+k];if(i<3){if(isSkin(e))s+=p*nn[i]/6;x.F[i]+=s}else x.M[i-3]+=s}}}
-    const val=new Map();for(const[v,x]of nd){const s=norm(x.s),nn=norm(sub(x.n,mul(s,dot(x.n,s)))),d=cross(s,nn);val.set(v,[dot(x.F,d),dot(x.F,nn),dot(x.F,s),dot(x.M,s)].map(q=>q/x.L))}
-    const nb=new Map();for(const[a,b]of w.edges){(nb.get(a)||nb.set(a,[]).get(a)).push(b);(nb.get(b)||nb.set(b,[]).get(b)).push(a)}
-    const nodes=[...val.keys()],Q=new Float32Array(nodes.length*4);nodes.forEach((v,i)=>{const N=nb.get(v);for(let k=0;k<4;k++){let s=val.get(v)[k]*2,c=2;for(const w2 of N){s+=Math.sign(val.get(w2)[k])===Math.sign(val.get(v)[k])||k<3?val.get(w2)[k]:0;c++}Q[4*i+k]=s/c}});
+    const nb=new Map();for(const[a,b]of w.edges){const l=len(sub(get(P,b),get(P,a)));(nb.get(a)||nb.set(a,[]).get(a)).push([b,l]);(nb.get(b)||nb.set(b,[]).get(b)).push([a,l])}
+    // 沿焊道把切線方向排成一致,N、T、M 的正負號才能相加
+    const seen=new Set();for(const v0 of nd.keys()){if(seen.has(v0))continue;seen.add(v0);const st=[v0];while(st.length){const v=st.pop();for(const[u]of nb.get(v)){if(seen.has(u))continue;seen.add(u);const d=sub(get(P,u),get(P,v)),x=nd.get(u);if(dot(x.s,d)*(Math.sign(dot(nd.get(v).s,d))||1)<0)x.s=mul(x.s,-1);st.push(u)}}}
+    const val=new Map();for(const[v,x]of nd){const s=norm(x.s),nn=norm(sub(x.n,mul(s,dot(x.n,s)))),d=cross(s,nn);val.set(v,[dot(x.F,d),dot(x.F,nn),dot(x.F,s),dot(x.M,s)])}
+    // 線力取固定長度(50 mm 或兩個板厚,取大者)內的平均:單一節點的尖峰會隨網格變細一直變大;銲道有延性,可在這個長度內重新分配(遠小於一般容許的 150 倍喉厚)
+    const tw=Math.max(25,regions[w.elems?R[w.elems[0]]:w.face].t),nodes=[...val.keys()],Q=new Float32Array(nodes.length*4);nodes.forEach((v,i)=>{const D=new Map([[v,0]]),st=[v],q=[0,0,0,0];let W=0;
+      for(let z=0;z<st.length;z++){const a=st[z],d0=D.get(a);for(const[b,l]of nb.get(a))if(d0+l<tw*1.5+l/2&&!(D.get(b)<=d0+l)){st.push(b);D.set(b,d0+l)}}
+      for(const[a,d]of D){const L=nd.get(a).L,h=L/2,o=a===v?Math.min(L,2*tw):Math.max(0,Math.min(tw,d+h)-Math.max(-tw,d-h));if(o<=0)continue;W+=o;const x=val.get(a);for(let k=0;k<4;k++)q[k]+=x[k]/L*o}
+      for(let k=0;k<4;k++)Q[4*i+k]=q[k]/W});
     return{key:w.key,kind:w.kind,rib:w.rib,faces:w.faces,face:w.face,region:w.elems?R[w.elems[0]]:w.face,length:len0,edges:w.edges,nodes,Q}});
   // 挫曲
   let modes=null;
