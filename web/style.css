@@ -83,3 +83,6 @@ dialog[open]{display:flex;flex-direction:column}dialog .bd{min-height:0}dialog .
 @media(max-width:760px){#run{z-index:30!important}#view{height:46vh!important;min-height:330px!important}}
 .dbt{border-color:var(--warn);margin:10px 0}.dbt>b{color:var(--warn)}.di{border-top:1px solid var(--line);padding:6px 0 2px}.di p{margin:0 0 2px}.di .link{padding-left:0;margin-right:10px;min-height:30px;font-size:13.5px}
 header .file.bad{color:var(--bad)}#right.old .ver:not(.oldv),#right.old .kpi{opacity:.55}.ver.oldv{font-size:15px;color:var(--mut)}#right .fail{margin-bottom:12px}
+.note.clash{margin:8px 0 0;border:1px solid var(--warn)}.note.clash .link{padding:0;margin-left:6px}
+.con{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:0 0 14px;background:var(--card)}.con b{font-size:18px}.con p{margin:4px 0 0}.rw th{width:8em;vertical-align:top}.rt td:not(:first-child),.rt th:not(:first-child),.ra td{white-space:nowrap}
+@media(max-width:760px){dialog .bd{padding:18px 16px}.rw th{width:5.4em}#rep table{font-size:13px}#rep td,#rep th{padding-right:6px}}
