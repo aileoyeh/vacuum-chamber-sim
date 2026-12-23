@@ -1,0 +1,1004 @@
+[
+ {
+  "id": "01_u_channel_box",
+  "solids": 20,
+  "ms_read": 2718,
+  "ms_recognise": 2243,
+  "warnings": [
+   "由 5 個零件組成腔體（共 20 個實體）。有螺栓孔對位的零件之間視為螺栓鎖合，其餘接縫視為焊接。"
+  ],
+  "volume": {
+   "key": 300,
+   "got": 288,
+   "err_pct": 4,
+   "ok": false
+  },
+  "openings": {
+   "key": 4,
+   "got": 4,
+   "missing": [],
+   "extra": [],
+   "cover_wrong": [
+    "door cover none≠30"
+   ],
+   "ok": false
+  },
+  "thickness": {
+   "n": 5,
+   "of": 5,
+   "wrong": [],
+   "ok": true
+  },
+  "ribs": {
+   "key": 10,
+   "located": 0,
+   "size_ok": 0,
+   "section_ok": 0,
+   "lost": [
+    "top X=-133",
+    "top X=133",
+    "bottom X=-133",
+    "bottom X=133",
+    "right Z=-100",
+    "right Z=100",
+    "left Z=-100",
+    "left Z=100",
+    "back Z=-100",
+    "back Z=100"
+   ],
+   "phantom": [],
+   "ok": false
+  },
+  "roles": {
+   "ok_n": 8,
+   "of": 20,
+   "unknown_names": 0,
+   "wrong": {
+    "door_frame: wall→extra": 1,
+    "door: cover→extra": 1,
+    "channel_top_L: rib→extra": 1,
+    "channel_top_R: rib→extra": 1,
+    "channel_bottom_L: rib→extra": 1,
+    "channel_bottom_R: rib→extra": 1,
+    "channel_right_lo: rib→extra": 1,
+    "channel_right_hi: rib→extra": 1,
+    "channel_left_lo: rib→extra": 1,
+    "channel_left_hi: rib→extra": 1,
+    "channel_back_lo: rib→extra": 1,
+    "channel_back_hi: rib→extra": 1
+   },
+   "ok": false
+  },
+  "fem": {
+   "hand_wall": 48.4,
+   "wall": 153,
+   "wall_p99": 142.7,
+   "ratio": 2.95,
+   "rib": 0,
+   "hand_rib": 98.66,
+   "nozzle": 0,
+   "defl": 1.816,
+   "hand_defl": 0.102,
+   "lambda": 51.2,
+   "hand_lambda": null,
+   "elems": 8014,
+   "ms": 7242,
+   "ok": false
+  },
+  "verdict": {
+   "key": true,
+   "got": false,
+   "ok": false
+  }
+ },
+ {
+  "id": "02_t_l_rib_weldment",
+  "solids": 2,
+  "ms_read": 1426,
+  "ms_recognise": 3900,
+  "warnings": [
+   "由 1 個零件組成腔體（共 2 個實體）。有螺栓孔對位的零件之間視為螺栓鎖合，其餘接縫視為焊接。另有 1 個零件視為門、蓋板或視窗。",
+   "外部肋條已轉成 3 組可修改的肋材（獨立零件 0 支，與板一體 15 道）。"
+  ],
+  "volume": {
+   "key": 352.8,
+   "got": 354.06,
+   "err_pct": 0,
+   "ok": true
+  },
+  "openings": {
+   "key": 4,
+   "got": 4,
+   "missing": [],
+   "extra": [],
+   "cover_wrong": [],
+   "ok": true
+  },
+  "thickness": {
+   "n": 5,
+   "of": 5,
+   "wrong": [],
+   "ok": true
+  },
+  "ribs": {
+   "key": 15,
+   "located": 15,
+   "size_ok": 6,
+   "section_ok": 0,
+   "lost": [],
+   "phantom": [],
+   "ok": false
+  },
+  "roles": {
+   "ok_n": 2,
+   "of": 2,
+   "unknown_names": 0,
+   "wrong": {},
+   "ok": true
+  },
+  "fem": {
+   "hand_wall": 41.5,
+   "wall": 166.6,
+   "wall_p99": 106.6,
+   "ratio": 2.57,
+   "rib": 200,
+   "hand_rib": 51.935,
+   "nozzle": 62,
+   "defl": 0.98,
+   "hand_defl": 0.231,
+   "lambda": 23.6,
+   "hand_lambda": null,
+   "elems": 9932,
+   "ms": 11978,
+   "ok": false
+  },
+  "verdict": {
+   "key": true,
+   "got": false,
+   "ok": false
+  }
+ },
+ {
+  "id": "03_horizontal_cyl_dished_door",
+  "solids": 20,
+  "ms_read": 1849,
+  "ms_recognise": 2766,
+  "warnings": [
+   "由 3 個零件組成腔體（共 20 個實體）。零件之間視為全滲透焊接。",
+   "外部肋條已轉成 2 組可修改的肋材（獨立零件 4 支，與板一體 0 道）。"
+  ],
+  "volume": {
+   "key": 1285.84,
+   "got": 1284.72,
+   "err_pct": 0.1,
+   "ok": true
+  },
+  "openings": {
+   "key": 4,
+   "got": 3,
+   "missing": [
+    "door Ø1000"
+   ],
+   "extra": [],
+   "cover_wrong": [],
+   "ok": false
+  },
+  "thickness": {
+   "n": 2,
+   "of": 2,
+   "wrong": [],
+   "ok": true
+  },
+  "ribs": {
+   "key": 3,
+   "located": 3,
+   "size_ok": 3,
+   "section_ok": 3,
+   "lost": [],
+   "phantom": [
+    "Y=15 h59 t30"
+   ],
+   "ok": false
+  },
+  "roles": {
+   "ok_n": 18,
+   "of": 20,
+   "unknown_names": 0,
+   "wrong": {
+    "front_flange: wall→rib": 1,
+    "door: cover→wall": 1
+   },
+   "ok": false
+  },
+  "fem": {
+   "hand_wall": 67.8,
+   "wall": 81.2,
+   "wall_p99": 64.2,
+   "ratio": 0.95,
+   "rib": 10.1,
+   "hand_rib": null,
+   "nozzle": 51.1,
+   "defl": 0.152,
+   "hand_defl": 0.15,
+   "lambda": 45.7,
+   "hand_lambda": 39.7,
+   "elems": 7590,
+   "ms": 10100,
+   "ok": true
+  },
+  "verdict": {
+   "key": true,
+   "got": true,
+   "ok": true
+  }
+ },
+ {
+  "id": "04_d_shape_arch",
+  "solids": 4,
+  "ms_read": 1519,
+  "ms_recognise": 2805,
+  "warnings": [
+   "由 1 個零件組成腔體（共 4 個實體）。有螺栓孔對位的零件之間視為螺栓鎖合，其餘接縫視為焊接。另有 2 個零件視為門、蓋板或視窗。",
+   "門板上有視窗孔，門板強度以整塊實心板估算，會偏樂觀，請另外確認。"
+  ],
+  "volume": {
+   "key": 266.96,
+   "got": 268.97,
+   "err_pct": 0,
+   "ok": true
+  },
+  "openings": {
+   "key": 3,
+   "got": 3,
+   "missing": [],
+   "extra": [],
+   "cover_wrong": [],
+   "ok": true
+  },
+  "thickness": {
+   "n": 5,
+   "of": 5,
+   "wrong": [],
+   "ok": true
+  },
+  "ribs": {
+   "key": 12,
+   "located": 0,
+   "size_ok": 0,
+   "section_ok": 0,
+   "lost": [
+    "left Y=200",
+    "left Y=350",
+    "left Y=500",
+    "right Y=200",
+    "right Y=350",
+    "right Y=500",
+    "bottom Y=200",
+    "bottom Y=350",
+    "bottom Y=500",
+    "arch Y=200",
+    "arch Y=350",
+    "arch Y=500"
+   ],
+   "phantom": [],
+   "ok": false
+  },
+  "roles": {
+   "ok_n": 4,
+   "of": 4,
+   "unknown_names": 0,
+   "wrong": {},
+   "ok": true
+  },
+  "fem": {
+   "hand_wall": 51.1,
+   "wall": 185.8,
+   "wall_p99": 110.9,
+   "ratio": 2.17,
+   "rib": 0,
+   "hand_rib": 60.672,
+   "nozzle": 105.1,
+   "defl": 1.343,
+   "hand_defl": 0.6,
+   "lambda": 46,
+   "hand_lambda": null,
+   "elems": 8184,
+   "ms": 9138,
+   "ok": false
+  },
+  "verdict": {
+   "key": true,
+   "got": false,
+   "ok": false
+  }
+ },
+ {
+  "id": "05_octagon_transfer",
+  "solids": 20,
+  "ms_read": 3769,
+  "ms_recognise": 3716,
+  "warnings": [
+   "由 15 個零件組成腔體（共 20 個實體）。有螺栓孔對位的零件之間視為螺栓鎖合，其餘接縫視為焊接。",
+   "外部肋條已轉成 1 組可修改的肋材（獨立零件 1 支，與板一體 0 道）。"
+  ],
+  "volume": {
+   "key": 119.29,
+   "got": 124.61,
+   "err_pct": 0,
+   "ok": true
+  },
+  "openings": {
+   "key": 10,
+   "got": 9,
+   "missing": [
+    "lid 649x600"
+   ],
+   "extra": [],
+   "cover_wrong": [],
+   "ok": false
+  },
+  "thickness": {
+   "n": 9,
+   "of": 9,
+   "wrong": [],
+   "ok": true
+  },
+  "ribs": {
+   "key": 0,
+   "located": 0,
+   "size_ok": 0,
+   "section_ok": 0,
+   "lost": [],
+   "phantom": [
+    "Z=390 h38 t20"
+   ],
+   "ok": false
+  },
+  "roles": {
+   "ok_n": 18,
+   "of": 20,
+   "unknown_names": 0,
+   "wrong": {
+    "top_flange: wall→rib": 1,
+    "lid: cover→wall": 1
+   },
+   "ok": false
+  },
+  "fem": {
+   "hand_wall": 20.4,
+   "wall": 37.1,
+   "wall_p99": 36.2,
+   "ratio": 1.77,
+   "rib": 4.1,
+   "hand_rib": null,
+   "nozzle": 54,
+   "defl": 0.59,
+   "hand_defl": 0.141,
+   "lambda": 127.8,
+   "hand_lambda": null,
+   "elems": 9462,
+   "ms": 11892,
+   "ok": true
+  },
+  "verdict": {
+   "key": true,
+   "got": true,
+   "ok": true
+  }
+ },
+ {
+  "id": "06_tilted_ribbed_box",
+  "solids": 2,
+  "ms_read": 1145,
+  "ms_recognise": 6243,
+  "warnings": [
+   "由 2 個零件組成腔體（共 2 個實體）。有螺栓孔對位的零件之間視為螺栓鎖合，其餘接縫視為焊接。"
+  ],
+  "volume": {
+   "key": 130,
+   "got": 131,
+   "err_pct": 0,
+   "ok": true
+  },
+  "openings": {
+   "key": 3,
+   "got": 5,
+   "missing": [
+    "lid 500x500"
+   ],
+   "extra": [
+    "Ø11",
+    "Ø11",
+    "Ø11"
+   ],
+   "cover_wrong": [],
+   "ok": false
+  },
+  "thickness": {
+   "n": 5,
+   "of": 5,
+   "wrong": [],
+   "ok": true
+  },
+  "ribs": {
+   "key": 10,
+   "located": 0,
+   "size_ok": 0,
+   "section_ok": 0,
+   "lost": [
+    "right Z=-83",
+    "right Z=83",
+    "left Z=-83",
+    "left Z=83",
+    "back Z=-83",
+    "back Z=83",
+    "front Z=-83",
+    "front Z=83",
+    "bottom X=-83",
+    "bottom X=83"
+   ],
+   "phantom": [],
+   "ok": false
+  },
+  "roles": {
+   "ok_n": 1,
+   "of": 2,
+   "unknown_names": 0,
+   "wrong": {
+    "lid: cover→wall": 1
+   },
+   "ok": false
+  },
+  "fem": {
+   "hand_wall": 57,
+   "wall": 208.9,
+   "wall_p99": 138.8,
+   "ratio": 2.43,
+   "rib": 0,
+   "hand_rib": 74.148,
+   "nozzle": 195.4,
+   "defl": 1.148,
+   "hand_defl": 0.142,
+   "lambda": 68.2,
+   "hand_lambda": null,
+   "elems": 14400,
+   "ms": 20095,
+   "ok": false
+  },
+  "verdict": {
+   "key": true,
+   "got": false,
+   "ok": false
+  }
+ },
+ {
+  "id": "07_bell_jar_inch",
+  "solids": 4,
+  "ms_read": 1295,
+  "ms_recognise": 1479,
+  "warnings": [
+   "由 3 個零件組成腔體（共 4 個實體）。零件之間視為全滲透焊接。"
+  ],
+  "volume": {
+   "key": 91.74,
+   "got": 94.02,
+   "err_pct": 0,
+   "ok": true
+  },
+  "openings": {
+   "key": 6,
+   "got": 6,
+   "missing": [],
+   "extra": [],
+   "cover_wrong": [],
+   "ok": true
+  },
+  "thickness": {
+   "n": 3,
+   "of": 3,
+   "wrong": [],
+   "ok": true
+  },
+  "ribs": {
+   "key": 0,
+   "located": 0,
+   "size_ok": 0,
+   "section_ok": 0,
+   "lost": [],
+   "phantom": [],
+   "ok": true
+  },
+  "roles": {
+   "ok_n": 4,
+   "of": 4,
+   "unknown_names": 0,
+   "wrong": {},
+   "ok": true
+  },
+  "fem": {
+   "hand_wall": 12.2,
+   "wall": 21,
+   "wall_p99": 20.2,
+   "ratio": 1.66,
+   "rib": 0,
+   "hand_rib": null,
+   "nozzle": 24.1,
+   "defl": 0.049,
+   "hand_defl": 0.03,
+   "lambda": 124,
+   "hand_lambda": 109.4,
+   "elems": 6444,
+   "ms": 7469,
+   "ok": true
+  },
+  "verdict": {
+   "key": true,
+   "got": true,
+   "ok": true
+  }
+ },
+ {
+  "id": "08_divider_loadlock",
+  "solids": 3,
+  "ms_read": 2638,
+  "ms_recognise": 3971,
+  "warnings": [
+   "由 1 個零件組成腔體（共 3 個實體）。有螺栓孔對位的零件之間視為螺栓鎖合，其餘接縫視為焊接。另有 2 個零件視為門、蓋板或視窗。",
+   "外部肋條已轉成 1 組可修改的肋材（獨立零件 0 支，與板一體 4 道）。"
+  ],
+  "volume": {
+   "key": 258.8,
+   "got": 261.27,
+   "err_pct": 0,
+   "ok": true
+  },
+  "openings": {
+   "key": 5,
+   "got": 5,
+   "missing": [],
+   "extra": [],
+   "cover_wrong": [],
+   "ok": true
+  },
+  "thickness": {
+   "n": 6,
+   "of": 6,
+   "wrong": [],
+   "ok": true
+  },
+  "ribs": {
+   "key": 4,
+   "located": 4,
+   "size_ok": 4,
+   "section_ok": 4,
+   "lost": [],
+   "phantom": [],
+   "ok": true
+  },
+  "roles": {
+   "ok_n": 3,
+   "of": 3,
+   "unknown_names": 0,
+   "wrong": {},
+   "ok": true
+  },
+  "fem": {
+   "hand_wall": 72,
+   "wall": 96.6,
+   "wall_p99": 58.7,
+   "ratio": 0.82,
+   "rib": 32.5,
+   "hand_rib": null,
+   "nozzle": 123.8,
+   "defl": 0.521,
+   "hand_defl": 0.393,
+   "lambda": 174,
+   "hand_lambda": null,
+   "elems": 9202,
+   "ms": 8498,
+   "ok": true
+  },
+  "verdict": {
+   "key": true,
+   "got": true,
+   "ok": true
+  }
+ },
+ {
+  "id": "09_water_jacket_double_wall",
+  "solids": 11,
+  "ms_read": 2539,
+  "ms_recognise": 3310,
+  "warnings": [
+   "由 9 個零件組成腔體（共 11 個實體）。有螺栓孔對位的零件之間視為螺栓鎖合，其餘接縫視為焊接。"
+  ],
+  "volume": {
+   "key": 137.44,
+   "got": 135.44,
+   "err_pct": 1.5,
+   "ok": true
+  },
+  "openings": {
+   "key": 3,
+   "got": 11,
+   "missing": [],
+   "extra": [
+    "Ø512",
+    "Ø512",
+    "104x104",
+    "3x0",
+    "Ø104",
+    "Ø15",
+    "Ø15",
+    "Ø544"
+   ],
+   "cover_wrong": [
+    "lid cover none≠20"
+   ],
+   "ok": false
+  },
+  "thickness": {
+   "n": 2,
+   "of": 2,
+   "wrong": [],
+   "ok": true
+  },
+  "ribs": {
+   "key": 0,
+   "located": 0,
+   "size_ok": 0,
+   "section_ok": 0,
+   "lost": [],
+   "phantom": [],
+   "ok": true
+  },
+  "roles": {
+   "ok_n": 8,
+   "of": 11,
+   "unknown_names": 0,
+   "wrong": {
+    "lid: cover→wall": 1,
+    "water_in: accessory→tube": 1,
+    "water_out: accessory→tube": 1
+   },
+   "ok": false
+  },
+  "fem": {
+   "hand_wall": 45.5,
+   "wall": 79.9,
+   "wall_p99": 37.9,
+   "ratio": 0.83,
+   "rib": 0,
+   "hand_rib": null,
+   "nozzle": 45.8,
+   "defl": 0.182,
+   "hand_defl": 0.12,
+   "lambda": 24.3,
+   "hand_lambda": 56.5,
+   "elems": 11096,
+   "ms": 23352,
+   "ok": true
+  },
+  "verdict": {
+   "key": true,
+   "got": true,
+   "ok": true
+  }
+ },
+ {
+  "id": "10_large_3m_ibeam_metre",
+  "solids": 48,
+  "ms_read": 5195,
+  "ms_recognise": 629,
+  "warnings": [
+   "由 5 個零件組成腔體（共 48 個實體）。零件之間視為全滲透焊接。"
+  ],
+  "volume": {
+   "key": 12160,
+   "got": 12000,
+   "err_pct": 1.3,
+   "ok": true
+  },
+  "openings": {
+   "key": 4,
+   "got": 4,
+   "missing": [],
+   "extra": [],
+   "cover_wrong": [
+    "door cover none≠30"
+   ],
+   "ok": false
+  },
+  "thickness": {
+   "n": 5,
+   "of": 5,
+   "wrong": [],
+   "ok": true
+  },
+  "ribs": {
+   "key": 38,
+   "located": 0,
+   "size_ok": 0,
+   "section_ok": 0,
+   "lost": [
+    "top X=-1125",
+    "top X=-750",
+    "top X=-375",
+    "top X=0",
+    "top X=375",
+    "top X=750",
+    "top X=1125",
+    "bottom X=-1125",
+    "bottom X=-750",
+    "bottom X=-375",
+    "bottom X=0",
+    "bottom X=375",
+    "bottom X=750",
+    "bottom X=1125",
+    "back X=-1125",
+    "back X=-750",
+    "back X=-375",
+    "back X=0",
+    "back X=375",
+    "back X=750",
+    "back X=1125",
+    "front X=-1125",
+    "front X=-750",
+    "front X=-375",
+    "front X=0",
+    "front X=375",
+    "front X=750",
+    "front X=1125",
+    "end Y=-750",
+    "end Y=-375",
+    "end Y=0",
+    "end Y=375",
+    "end Y=750",
+    "door Y=-750",
+    "door Y=-375",
+    "door Y=0",
+    "door Y=375",
+    "door Y=750"
+   ],
+   "phantom": [],
+   "ok": false
+  },
+  "roles": {
+   "ok_n": 8,
+   "of": 48,
+   "unknown_names": 0,
+   "wrong": {
+    "door_frame: wall→extra": 1,
+    "ibeam_top_1: rib→extra": 1,
+    "ibeam_bottom_1: rib→extra": 1,
+    "ibeam_back_1: rib→extra": 1,
+    "ibeam_front_1: rib→extra": 1,
+    "ibeam_top_2: rib→extra": 1,
+    "ibeam_bottom_2: rib→extra": 1,
+    "ibeam_back_2: rib→extra": 1,
+    "ibeam_front_2: rib→extra": 1,
+    "ibeam_top_3: rib→extra": 1,
+    "ibeam_bottom_3: rib→extra": 1,
+    "ibeam_back_3: rib→extra": 1,
+    "ibeam_front_3: rib→extra": 1,
+    "ibeam_top_4: rib→extra": 1,
+    "ibeam_bottom_4: rib→extra": 1,
+    "ibeam_back_4: rib→extra": 1,
+    "ibeam_front_4: rib→extra": 1,
+    "ibeam_top_5: rib→extra": 1,
+    "ibeam_bottom_5: rib→extra": 1,
+    "ibeam_back_5: rib→extra": 1,
+    "ibeam_front_5: rib→extra": 1,
+    "ibeam_top_6: rib→extra": 1,
+    "ibeam_bottom_6: rib→extra": 1,
+    "ibeam_back_6: rib→extra": 1,
+    "ibeam_front_6: rib→extra": 1,
+    "ibeam_top_7: rib→extra": 1,
+    "ibeam_bottom_7: rib→extra": 1,
+    "ibeam_back_7: rib→extra": 1,
+    "ibeam_front_7: rib→extra": 1,
+    "ibeam_end_1: rib→extra": 1,
+    "ibeam_door_1: rib→extra": 1,
+    "ibeam_end_2: rib→extra": 1,
+    "ibeam_door_2: rib→extra": 1,
+    "ibeam_end_3: rib→extra": 1,
+    "ibeam_door_3: rib→extra": 1,
+    "ibeam_end_4: rib→extra": 1,
+    "ibeam_door_4: rib→extra": 1,
+    "ibeam_end_5: rib→extra": 1,
+    "ibeam_door_5: rib→extra": 1,
+    "door: cover→extra": 1
+   },
+   "ok": false
+  },
+  "fem": {
+   "hand_wall": 54.9,
+   "wall": 783.4,
+   "wall_p99": 730.2,
+   "ratio": 13.3,
+   "rib": 0,
+   "hand_rib": 71.376,
+   "nozzle": 0,
+   "defl": 59.51,
+   "hand_defl": 0.601,
+   "lambda": 3.7,
+   "hand_lambda": null,
+   "elems": 7340,
+   "ms": 6579,
+   "ok": false
+  },
+  "verdict": {
+   "key": true,
+   "got": false,
+   "ok": false
+  }
+ },
+ {
+  "id": "11_bent_sheet_gaps",
+  "solids": 7,
+  "ms_read": 1901,
+  "ms_recognise": 1748,
+  "warnings": [
+   "由 2 個零件組成腔體（共 7 個實體）。有螺栓孔對位的零件之間視為螺栓鎖合，其餘接縫視為焊接。另有 1 個零件視為門、蓋板或視窗。"
+  ],
+  "volume": {
+   "key": 38.52,
+   "got": 36,
+   "err_pct": 6.5,
+   "ok": false
+  },
+  "openings": {
+   "key": 3,
+   "got": 5,
+   "missing": [
+    "pump Ø38"
+   ],
+   "extra": [
+    "20x2 cover0.96",
+    "413x306",
+    "20x2 cover0.96"
+   ],
+   "cover_wrong": [
+    "door cover none≠15"
+   ],
+   "ok": false
+  },
+  "thickness": {
+   "n": 4,
+   "of": 5,
+   "wrong": [
+    {
+     "face": "back",
+     "key": 3,
+     "got": null,
+     "ok": false
+    }
+   ],
+   "ok": false
+  },
+  "ribs": {
+   "key": 0,
+   "located": 0,
+   "size_ok": 0,
+   "section_ok": 0,
+   "lost": [],
+   "phantom": [],
+   "ok": true
+  },
+  "roles": {
+   "ok_n": 3,
+   "of": 7,
+   "unknown_names": 0,
+   "wrong": {
+    "back_pan: wall→cover": 1,
+    "front_flange: wall→extra": 1,
+    "door: cover→extra": 1,
+    "nozzle_KF40: nozzle→extra": 1
+   },
+   "ok": false
+  },
+  "fem": {
+   "hand_wall": 423.7,
+   "wall": 431.1,
+   "wall_p99": 374.4,
+   "ratio": 0.88,
+   "rib": 0,
+   "hand_rib": null,
+   "nozzle": 0,
+   "defl": 3.981,
+   "hand_defl": 3.36,
+   "lambda": 18.7,
+   "hand_lambda": null,
+   "elems": 10518,
+   "ms": 10286,
+   "ok": true
+  },
+  "verdict": {
+   "key": false,
+   "got": false,
+   "ok": true
+  }
+ },
+ {
+  "id": "12_nested_full_assembly",
+  "solids": 49,
+  "ms_read": 1876,
+  "ms_recognise": 3923,
+  "warnings": [
+   "由 4 個零件組成腔體（共 49 個實體）。有螺栓孔對位的零件之間視為螺栓鎖合，其餘接縫視為焊接。另有 3 個零件視為門、蓋板或視窗。",
+   "門板上有視窗孔，門板強度以整塊實心板估算，會偏樂觀，請另外確認。",
+   "外部肋條已轉成 2 組可修改的肋材（獨立零件 6 支，與板一體 0 道）。"
+  ],
+  "volume": {
+   "key": 117.45,
+   "got": 118.79,
+   "err_pct": 0,
+   "ok": true
+  },
+  "openings": {
+   "key": 4,
+   "got": 5,
+   "missing": [
+    "pump Ø150"
+   ],
+   "extra": [
+    "Ø60",
+    "Ø200"
+   ],
+   "cover_wrong": [
+    "gauge cover 90≠none"
+   ],
+   "ok": false
+  },
+  "thickness": {
+   "n": 5,
+   "of": 5,
+   "wrong": [],
+   "ok": true
+  },
+  "ribs": {
+   "key": 6,
+   "located": 6,
+   "size_ok": 6,
+   "section_ok": 6,
+   "lost": [],
+   "phantom": [],
+   "ok": true
+  },
+  "roles": {
+   "ok_n": 42,
+   "of": 49,
+   "unknown_names": 0,
+   "wrong": {
+    "heater_plate: accessory→wall": 1,
+    "heater_leg: accessory→wall": 2,
+    "stage: accessory→tube": 1,
+    "turbo_pump: accessory→tube": 1,
+    "turbo_rotor: accessory→tube": 1,
+    "gauge: accessory→cover": 1
+   },
+   "ok": false
+  },
+  "fem": {
+   "hand_wall": 74.1,
+   "wall": 291.7,
+   "wall_p99": 82.3,
+   "ratio": 1.11,
+   "rib": 43.8,
+   "hand_rib": 60.111,
+   "nozzle": 74.1,
+   "defl": 0.568,
+   "hand_defl": 0.453,
+   "lambda": 129.6,
+   "hand_lambda": null,
+   "elems": 9478,
+   "ms": 8911,
+   "ok": true
+  },
+  "verdict": {
+   "key": true,
+   "got": false,
+   "ok": false
+  }
+ }
+]

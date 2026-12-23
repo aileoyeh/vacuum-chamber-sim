@@ -1,0 +1,26 @@
+S(304)= 136.7
+full, pure membrane N/t=S, t10: util 0.667 (ASME general membrane limit S -> 1.0)
+full, bending 6M/t2=1.5S: util 1.000
+fillet2 leg5, pure N=1000: util 1.254 UW-18(d) 0.55*S*2*leg: 1.330 AISC E308L 0.3*550 on throat: 0.857
+fillet1 leg5, M=500 only: util 1.065 elastic 6M/a^2 with same allowable: 2.129
+fillet1 leg5, N=300 at plate centre t10: util 0.753 with eccentric M=N*(t/2+leg/3) elastic: 9.272
+fillet2 leg5, M=1000 t10: util 0.185 couple M/(t+leg*2/3)/leg vs .55S: 0.200
+rect plate k: alpha app/Roark/series, beta app/Roark/series
+1 0.0444 0.0444 0.0444 (0%) 0.2874 0.2874 0.2873
+1.2 0.0607 0.0616 0.0617 (-2%) 0.3762 0.3762 0.3761
+1.4 0.0723 0.077 0.0774 (-6%) 0.4530 0.453 0.4533
+1.6 0.0810 0.0906 0.0907 (-11%) 0.5172 0.5172 0.5174
+1.8 0.0878 0.1017 0.1017 (-14%) 0.5688 0.5688 0.5691
+2 0.0932 0.111 0.1106 (-16%) 0.6102 0.6102 0.6101
+3 0.1095 0.1335 0.1336 (-18%) 0.7134 0.7134 0.7132
+4 0.1176 0.14 0.1400 (-16%) 0.7410 0.741 0.7408
+5 0.1225 0.1417 0.1416 (-14%) 0.7476 0.7476 0.7477
+50 0.1400 0.1421 0.1422 (-1%) 0.7487 0.75 0.7500
+round window 200x10: 12.045009375 0.11322804882812498 theory 12.045009375 0.11322804882812498
+molecular C d100 L500: 191.2 exact Clausing: 11.6*A*W(L/r=10, W=.1910)= 174.0 ; d100 L100 W(2)=.5136: 519 468 ; d100 L10 W(.2)=.9092: 846 828
+{"t":25751.27614566401,"sw":199.0202480847794,"Pend":0.0002965689477082415}
+scipy, same formulas {'t': np.float64(25445.65402733551), 'sw': np.float64(192.69900662623425), 'hit': True} 
+  scipy, mean pressure {'t': np.float64(25451.167579908808), 'sw': np.float64(193.00489667171772), 'hit': True}
+{"t":99.01257781330347,"sw":null,"Pend":1.000484461992872}
+scipy, same formulas {'t': np.float64(96.87946379311938), 'sw': None, 'hit': True} 
+  scipy, mean pressure {'t': np.float64(103.17054008831647), 'sw': None, 'hit': True}

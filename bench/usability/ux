@@ -1,0 +1,3 @@
+#!/bin/bash
+# ux '<js>' 送一段指令到 driver
+curl -s -m 110 --data-binary "$1" http://127.0.0.1:9333; echo

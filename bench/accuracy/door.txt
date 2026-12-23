@@ -1,0 +1,12 @@
+09_box_front_door_500.stp
+   rigid door (app): main 22.6 p99.9 18.95 off-junction 15.2 rib 0.0 wall defl 0.0912 at 260,9,-2
+   free door       : main 29.0 p99.9 28.59 off-junction 22.8 rib 0.0 wall defl 0.1598 at 0,-287,-260
+S03_loadlock_slit336.stp
+   rigid door (app): main 35.2 p99.9 20.07 off-junction 10.9 rib 27.3 wall defl 0.0808 at 16,32,-94
+   free door       : main 39.0 p99.9 20.51 off-junction 11.2 rib 25.8 wall defl 0.0826 at 16,32,-94
+S06_vertical_carrier_inline.stp
+   rigid door (app): main 63.3 p99.9 41.29 off-junction 24.6 rib 52.0 wall defl 0.4259 at 4,156,-11
+   free door       : main 68.0 p99.9 44.52 off-junction 66.9 rib 48.5 wall defl 0.4458 at 4,156,-11
+user.step
+   rigid door (app): main 364.2 p99.9 201.11 off-junction 281.9 rib 236.2 wall defl 1.5272 at 378,518,0
+   free door       : main 380.8 p99.9 223.73 off-junction 291.2 rib 244.0 wall defl 1.7032 at 1,354,-403

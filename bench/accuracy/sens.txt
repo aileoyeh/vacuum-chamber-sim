@@ -1,0 +1,12 @@
+09_box_front_door_500.stp pressure resultant/area 4.1e-17 mid-surface vol/inner vol 1.1211
+   caps rigid (app) main 22.6 p99.9 18.95 off 15.2 rib 0.0 local 35.8 defl wall 0.0912 at 260,9,-2
+   caps soft main 44.4 p99.9 39.19 off 29.4 rib 0.0 local 72.6 defl wall 0.2246 at 0,-287,-260
+S03_loadlock_slit336.stp pressure resultant/area 1.9e-16 mid-surface vol/inner vol 1.1588
+   caps rigid (app) main 35.2 p99.9 20.07 off 10.9 rib 27.3 local 17.0 defl wall 0.0808 at 16,32,-94
+   caps soft main 39.2 p99.9 20.53 off 11.2 rib 25.7 local 17.4 defl wall 0.0827 at 7,36,-94
+S06_vertical_carrier_inline.stp pressure resultant/area 2.3e-16 mid-surface vol/inner vol 1.0964
+   caps rigid (app) main 63.3 p99.9 41.29 off 24.6 rib 52.0 local 14.4 defl wall 0.4259 at 4,156,-11
+   caps soft main 68.3 p99.9 44.57 off 26.4 rib 48.6 local 130.7 defl wall 0.4463 at 4,156,-11
+user.step pressure resultant/area 9.0e-17 mid-surface vol/inner vol 1.0393
+   caps rigid (app) main 364.2 p99.9 201.11 off 281.9 rib 236.2 local 0.0 defl wall 1.5272 at 378,518,0
+   caps soft main 359.6 p99.9 206.17 off 275.2 rib 229.5 local 0.0 defl wall 1.6085 at 0,329,-403
