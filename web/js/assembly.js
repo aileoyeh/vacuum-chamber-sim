@@ -15,8 +15,8 @@ export function bars(s,w){if(!s.pl){const G=new Map();for(let t=0;t<s.F.length;t
 /** 一體成形的環肋:圓柱面 f(軸向為整體座標軸)外側、垂直於軸的薄環。沿殼面取樣確認外側真的有材料 */
 export function hoops(s,skin,f){bars(s,{n:[0,0,0]});const ts=[];for(let t=0;t<skin.F.length;t++)if(skin.F[t]===f.id)ts.push(t);const N=ts.map(t=>norm(nT(skin.P,skin.T,t))),e=[0,1,2].find(k=>N.every(n=>Math.abs(n[k])<.02));if(e===undefined)return[];const C=new Map();
   for(const g of s.pl){const u=norm(g.n);if(Math.abs(u[e])<.999||g.lo[e]<f.lo[e]+1||g.hi[e]>f.hi[e]-1)continue;if(g.th===undefined){const L=[];for(const t of g.ts.slice(0,12)){const c=mul(add(add(get(s.P,s.T[3*t]),get(s.P,s.T[3*t+1])),get(s.P,s.T[3*t+2])),1/3),r=s.bvh.ray(c,mul(u,-1),.01);if(r)L.push([r.t,len(nT(s.P,s.T,t))])}g.th=L.length?wmed(L):1e9}if(g.th<1.5||g.th>36)continue;const x=g.lo[e]-u[e]*g.th/2,k=Math.round(x);if(!C.has(k)&&!C.has(k-1)&&!C.has(k+1))C.set(k,{x,T:g.th})}
-  const out=[];for(const{x,T}of C.values()){let on=0,all=0;const H=[],Q=[];ts.forEach((t,i)=>{const v=[0,1,2].map(j=>get(skin.P,skin.T[3*t+j])),h=[];for(let j=0;j<3;j++){const a=v[j],b=v[(j+1)%3],p=a[e]-x,q=b[e]-x;if(p*q<0)h.push(add(a,mul(sub(b,a),p/(p-q))))}if(h.length!==2)return;const L=len(sub(h[0],h[1]));all+=L;const n=N[i],p=add(mul(add(h[0],h[1]),.5),mul(n,f.t0+6)),d=[0,0,0];d[e]=1;const r=s.bvh.ray(p,d,.01,T+1),q=s.bvh.ray(p,mul(d,-1),.01,T+1);if(!r||!q||Math.abs(r.t+q.t-T)>1||dot(nT(s.P,s.T,r.tri),d)<0)return;const o=s.bvh.ray(p,n,.01);if(o){on+=L;H.push([o.t+6,L]);Q.push(add(p,mul(n,Math.min(o.t/2,20)-3)))}});
-    if(!H.length||on<all*.45)continue;const h=Math.round(wmed(H)*10)/10;if(h<8||T>h*.75)continue;out.push({axis:e,pos:Math.round(x*10)/10,h,t:Math.round(T*10)/10,pts:Q})}return out}
+  const out=[];for(const{x,T}of C.values()){let on=0,all=0;const H=[],Q=[],at=[];ts.forEach((t,i)=>{const v=[0,1,2].map(j=>get(skin.P,skin.T[3*t+j])),h=[];for(let j=0;j<3;j++){const a=v[j],b=v[(j+1)%3],p=a[e]-x,q=b[e]-x;if(p*q<0)h.push(add(a,mul(sub(b,a),p/(p-q))))}if(h.length!==2)return;const L=len(sub(h[0],h[1]));all+=L;const n=N[i],p=add(mul(add(h[0],h[1]),.5),mul(n,f.t0+6)),d=[0,0,0];d[e]=1;const r=s.bvh.ray(p,d,.01,T+1),q=s.bvh.ray(p,mul(d,-1),.01,T+1);if(!r||!q||Math.abs(r.t+q.t-T)>1||dot(nT(s.P,s.T,r.tri),d)<0)return;const o=s.bvh.ray(p,n,.01);if(o){on+=L;H.push([o.t+6,L]);at.push([sub(p,mul(n,6)),n]);Q.push(add(p,mul(n,Math.min(o.t/2,20)-3)))}});
+    if(!H.length||on<all*.45)continue;const h=Math.round(wmed(H)*10)/10;if(h<8||T>h*.75)continue;out.push({axis:e,pos:Math.round(x*10)/10,h,t:Math.round(T*10)/10,pts:Q,at})}return out}
 
 /** 以垂直肋材長度的平面切開實體,量貼在板外側的斷面。p0=板外表面上的點,ku=肋排列方向,ey=板法向;uc 有值時只取與該處肋腹相連的材料。
  *  回傳 {type,h,t,fw,ft,u,kind}(h=腹板高,不含翼板)或 null */
@@ -123,7 +123,7 @@ export function findRibs(solids,skin,used,R={},own=null,openings=[],skipS=new Se
   const bvh=new BVH(skin.P,skin.T),out=[],idx=[],lost=[],flanges=[],domes=[],kinds=new Map(),
     put=(k,h,T,faces,pos,w,x)=>{const ty=x&&x.type!=='flat'?x:null,sg=ty?ty.type+ty.fw+'_'+ty.ft:'',g=out.find(r=>r.whole===!!w&&r.axis===k&&Math.abs(r.h-h)<.6&&Math.abs(r.t-T)<.3&&r.sg===sg&&r.faces.join()===faces.join());g?g.pos.push(pos):out.push({axis:k,h,t:T,faces,pos:[pos],whole:!!w,sg,...(ty?{type:ty.type,fw:ty.fw,ft:ty.ft}:{type:'flat'})})},
     // 換算說明:目前的肋材模型只有扁鋼、T、L
-    say=x=>{if(!x||(x.type==='flat'&&x.nw<2))return;const m=x.type==='flat'?`扁鋼 ${x.h}×${x.t}`:`${x.type} 型 腹板 ${x.h}×${x.t}、翼板 ${x.fw}×${x.ft}`,k=x.nw>1||x.foot?`${x.kind} 以等效 ${m} 計算（${[x.nw>1?'兩側腹板厚度合併':'',x.foot?'貼壁側翼板不計，略偏保守':''].filter(Boolean).join('，')}）`:`${x.kind}：腹板 ${x.h}×${x.t}、翼板 ${x.fw}×${x.ft}`;kinds.set(k,(kinds.get(k)||0)+1)},seg=[];let whole=0;
+    say=x=>{if(!x||(x.type==='flat'&&x.nw<2))return;const m=x.type==='flat'?`扁鋼 ${x.h}×${x.t}`:`${x.type} 型 腹板 ${Math.round(x.h)}×${x.t}、翼板 ${Math.round(x.fw)}×${x.ft}`,k=x.nw>1||x.foot?`${x.kind} 以等效 ${m} 計算（${[x.nw>1?'兩側腹板厚度合併':'',x.foot?'貼壁側翼板不計，略偏保守':''].filter(Boolean).join('，')}）`:`${x.kind}：腹板 ${Math.round(x.h)}×${x.t}、翼板 ${Math.round(x.fw)}×${x.ft}`;kinds.set(k,(kinds.get(k)||0)+1)},seg=[];let whole=0;
   const rim=(k,pos,T)=>openings.some(o=>{if(Math.abs(o.n[k])<.99)return false;const x=(pos-o.c[k])*o.n[k];return Math.abs(x)<T/2+6&&Math.max(o.a,o.b)>skin.D*.2}),E=[[1,0,0],[0,1,0],[0,0,1]];
   // 一體的肋:逐面找板條,再量斷面(翼板、雙腹板)
   if(own)for(const f of skin.faces){if(!f.main||!f.t0||f.tube||R['f'+f.id])continue;const s=solids[own[f.id]];if(!s||s.open)continue;let L;const W0=f.planar?dot(f.c,f.n)+f.t0:0;
@@ -134,6 +134,9 @@ export function findRibs(solids,skin,used,R={},own=null,openings=[],skipS=new Se
       L=L.filter(r=>r.sec||!L.some(q=>q.sec&&q.sec.type!=='flat'&&q!==r&&q.axis===r.axis&&Math.abs(q.pos-r.pos)<q.sec.fw/2+1&&Math.abs(q.sec.h+q.sec.ft-r.h)<1.5))}
     else L=hoops(s,skin,f);
     if(f.planar){const e=[0,1,2].find(k=>Math.abs(f.n[k])>.999);for(const r of L){const m=3-e-r.axis;r.pts=[.1,.3,.5,.7,.9].map(q=>{const p=[0,0,0];p[e]=(W0+Math.min(r.h/2,20))*f.n[e];p[r.axis]=r.pos;p[m]=f.lo[m]+(f.hi[m]-f.lo[m])*q;return p})}}
+    // 圓筒環肋同樣量斷面,補上翼板
+    else for(const r of L){const S=r.at.filter((_,i)=>i%Math.max(1,r.at.length>>2)===1||r.at.length<5).slice(0,4).map(([p,n])=>section(s,p,E[r.axis],n,170,0)).filter(x=>x&&x.type!=='flat');if(S.length>1){r.sec=S[0];r.h=S[0].h;r.t=S[0].t;r.pos=Math.round((r.pos+S[0].u)*10)/10}}
+    L=L.filter(r=>r.sec||!L.some(q=>q.sec&&q!==r&&q.axis===r.axis&&Math.abs(q.pos-r.pos)<q.sec.fw/2+1));
     // 側面貼著另一個零件的是法蘭
     const seat=r=>[1,-1].some(sg=>{const d=mul(E[r.axis],sg);return r.pts.filter(p=>{const q=p;return solids.some((o,j)=>o!==s&&!o.open&&[0,1,2].every(k=>q[k]>o.box.lo[k]-r.t/2-8&&q[k]<o.box.hi[k]+r.t/2+8)&&o.bvh.ray(q,d,1e-6,r.t/2+6))}).length>r.pts.length*.5});
     for(const r of L){if(rim(r.axis,r.pos,r.t)||seat(r))continue;say(r.sec);put(r.axis,r.h,r.t,[f.id],r.pos,true,r.sec);whole++}}
