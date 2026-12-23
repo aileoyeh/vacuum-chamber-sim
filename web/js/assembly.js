@@ -106,8 +106,8 @@ export function tidy(s,set,solids,D,R={},base=-1,BP=new Set()){
   const covers=[];
   for(let it=0;it<5;it++){link();let c=0;const by=new Map();for(const g of G.values()){if(!by.has(own[g.id]))by.set(own[g.id],[]);by.get(own[g.id]).push(g)}
     // 整箱都用螺栓鎖的板件:相鄰的平板不能一起當蓋板拆掉,只拆名稱寫明是門/蓋、且彼此不相鄰的
-    const flatB=new Set();for(const[si,L]of by){const m=L.reduce((a,g)=>g.A>a.A?g:a);if(bolt.has(si)&&!R[si]&&m.flat&&L.every(g=>g===m||g.A<m.A*.01))flatB.add(si)}
-    const isDoor=i=>/door|lid|cover|gate|門|盖|蓋/i.test(solids[i].name||''),lone=si=>{if(!flatB.has(si))return false;const o=new Set();for(const g of by.get(si))for(const q of g.nb){const i=own[q.id];if(i!==si&&flatB.has(i))o.add(i)}return!o.size||(isDoor(si)&&![...o].some(isDoor))};const solo=new Set([...flatB].filter(lone));
+    const isDoor=i=>/door|\blid|cover|gate|門|盖|蓋/i.test(solids[i].name||'')&&!/frame|flange|框|法蘭/i.test(solids[i].name||'');const flatB=new Set(),named=i=>isDoor(i)&&!R[i];for(const[si,L]of by){const m=L.reduce((a,g)=>g.A>a.A?g:a);if((bolt.has(si)||named(si))&&!R[si]&&m.flat&&L.every(g=>g===m||g.A<m.A*.01))flatB.add(si)}
+    const lone=si=>{if(!flatB.has(si))return false;const o=new Set();for(const g of by.get(si))for(const q of g.nb){const i=own[q.id];if(i!==si&&flatB.has(i))o.add(i)}return(!o.size&&(bolt.has(si)||isDoor(si)))||(isDoor(si)&&![...o].some(isDoor))};const solo=new Set([...flatB].filter(lone));
     for(const[si,L]of by){const role=R[si],force=role==='cover'||role==='glass'||(!role&&base>=0&&si!==base&&L.length===1&&L[0].flat);if(role==='wall')continue;const m=L.slice().sort((a,b)=>b.A-a.A)[0];if(!role&&m.flat){const o=mul(m.n,-1),w={n:o,W0:dot(get(P,T[3*m.ts[0]]),o)+th(m),lo:m.lo,hi:m.hi};if(bars(solids[si],w).length||loose(solids,si,w))continue}if(!force&&(!m.flat||L.some(g=>g!==m&&g.A>m.A*.01&&!(g.flat&&dot(g.n,m.n)>.999))))continue;const nb=new Set();for(const g of L)for(const o of g.nb)if(own[o.id]!==si)nb.add(o);if(!nb.size)continue;
       if(!force&&!solo.has(si)&&[...nb].some(o=>{const[a,b]=ext(o,m.n);return b-a>lim}))continue; // 相鄰面很深:是腔體端板,不是蓋
       const b=dot(get(P,T[3*m.ts[0]]),m.n),tk=th(m);// 蓋板底下的框有多深(窗框、墊環可能疊好幾層):沿側面一路走到腔壁
@@ -143,6 +143,7 @@ export function findRibs(solids,skin,used,R={},own=null,openings=[],skipS=new Se
     put=(k,h,T,faces,pos,w,x)=>{const ty=x&&x.type!=='flat'?x:null,sg=ty?ty.type+ty.fw+'_'+ty.ft:'',g=out.find(r=>r.whole===!!w&&r.axis===k&&Math.abs(r.h-h)<.6&&Math.abs(r.t-T)<.3&&r.sg===sg&&r.faces.join()===faces.join());g?g.pos.push(pos):out.push({axis:k,h,t:T,faces,pos:[pos],whole:!!w,sg,...(ty?{type:ty.type,fw:ty.fw,ft:ty.ft}:{type:'flat'})})},
     // 換算說明:目前的肋材模型只有扁鋼、T、L
     say=x=>{if(!x||(x.type==='flat'&&x.nw<2))return;const m=x.type==='flat'?`扁鋼 ${x.h}×${x.t}`:`${x.type} 型 腹板 ${Math.round(x.h)}×${x.t}、翼板 ${Math.round(x.fw)}×${x.ft}`,k=x.nw>1||x.foot?`${x.kind} 以等效 ${m} 計算（${[x.nw>1?'兩側腹板厚度合併':'',x.foot?'貼壁側翼板不計，略偏保守':''].filter(Boolean).join('，')}）`:`${x.kind}：腹板 ${Math.round(x.h)}×${x.t}、翼板 ${Math.round(x.fw)}×${x.ft}`;kinds.set(k,(kinds.get(k)||0)+1)},seg=[];let whole=0;
+  const box0=skin.faces.filter(f=>f.main&&!f.tube).reduce((a,f)=>{for(let k=0;k<3;k++){a.lo[k]=Math.min(a.lo[k],f.lo[k]);a.hi[k]=Math.max(a.hi[k],f.hi[k])}return a},{lo:[1e30,1e30,1e30],hi:[-1e30,-1e30,-1e30]}),wmax=Math.max(0,...skin.faces.filter(f=>f.main).map(f=>f.t0||0))+60;
   const rim=(k,pos,T)=>openings.some(o=>{if(Math.abs(o.n[k])<.99)return false;const x=(pos-o.c[k])*o.n[k];return Math.abs(x)<T/2+6&&Math.max(o.a,o.b)>skin.D*.2}),E=[[1,0,0],[0,1,0],[0,0,1]];
   // 一體的肋:逐面找板條,再量斷面(翼板、雙腹板)
   if(own)for(const f of skin.faces){if(!f.main||!f.t0||f.tube||R['f'+f.id])continue;const s=solids[own[f.id]];if(!s||s.open)continue;let L;const W0=f.planar?dot(f.c,f.n)+f.t0:0;
@@ -163,6 +164,8 @@ export function findRibs(solids,skin,used,R={},own=null,openings=[],skipS=new Se
     // 圍著開口的框(窗框、墊環):中心對著開口、中間貫通
     if(!force&&openings.some(o=>{const e=[0,1,2].find(k=>Math.abs(o.n[k])>.99);if(e===undefined)return false;const c=b.lo.map((x,k)=>(x+b.hi[k])/2),x=(c[e]-o.c[e])*o.n[e],x0=x-b.size[e]/2;return b.size[e]>=8&&x>-60&&x<150&&x0<(o.wt||0)+5&&x0+b.size[e]>-3&&(!o.cover||(o.gap!==undefined&&x0<o.gap-1))&&[0,1,2].every(k=>k===e||(Math.abs(c[k]-o.c[k])<Math.max(5,o.b*.03)&&b.size[k]>o.b*.99&&b.size[k]<o.a*1.6+120))&&!s.bvh.ray(add(o.c,mul(o.n,x-b.size[e]/2-3)),o.n,1e-6,b.size[e]+6)})){flanges.push(si);return}
     const k=[0,1,2].sort((x,y)=>A[y]-A[x])[0],t=b.size[k],L=Math.max(...b.size);const short=!force&&(L<skin.D*.12||t>L*.15),flat=force||!(A[k]<tot*.6||t>60||(short&&(t>36||L<t*2.5)));if(!flat&&L<skin.D*.12)return;
+    // 明顯伸出腔壁之外的長桿是機架或支撐,不是肋
+    if(!force&&L>skin.D*.12){const m=b.size.indexOf(L);if(b.lo[m]<box0.lo[m]-Math.max(60,L*.1)-wmax||b.hi[m]>box0.hi[m]+Math.max(60,L*.1)+wmax){const c=b.lo.map((x,k)=>(x+b.hi[k])/2),h=bvh.closest(c);if(h.d<250)lost.push(si);return}}
     const touch=(ax,tol)=>{const cont=new Map(),hs=[];let ca=0,at=null;for(let q=0;q<s.F.length;q++){const c=mul(add(add(get(s.P,s.T[3*q]),get(s.P,s.T[3*q+1])),get(s.P,s.T[3*q+2])),1/3),n=nT(s.P,s.T,q),a=len(n)/2,u=norm(n);if(ax!==null&&Math.abs(u[ax])>.9)continue;const h=bvh.closest(c),f=skin.faces[skin.F[h.t]],w=norm(nT(skin.P,skin.T,h.t)),d=dot(sub(c,h.p),w),t0=f.t0||0;
       if(dot(u,w)<-.95&&Math.abs(d-t0)<(force?6:tol)&&h.d<t0+(force?8:tol+.3)){cont.set(f.id,(cont.get(f.id)||0)+a);ca+=a;if(!at||a>at.a)at={a,c,n:w,f}}else if(dot(u,w)>.97&&d>t0+2)hs.push([d-t0,a])}return{cont,hs,ca,at}};
     if(flat&&(()=>{const{cont,hs,ca,at}=touch(k,1.2);
@@ -218,7 +221,7 @@ export function patterns(o,H){const g=[];for(const h of H){if(Math.abs(dot(h.n,o
 export function doubts(solids,skin,openings,roleOf,Ro,{mode,lost=[],label,colors=[]}){
   const out=[],put=(code,text,s=[])=>out.push({code,text,solids:s});if(mode==='envelope'){put('nocavity','找不到封閉的內部空腔，目前是用外形推算，請先確認零件角色。');return out}if(mode!=='wall')return out;
   const lo=[1e30,1e30,1e30],hi=[-1e30,-1e30,-1e30];for(const f of skin.faces)for(let k=0;k<3;k++){lo[k]=Math.min(lo[k],f.lo[k]);hi[k]=Math.max(hi[k],f.hi[k])}
-  const ex=hi.map((x,k)=>x-lo[k]),d0=len(ex),bvh=new BVH(skin.P,skin.T),free=i=>roleOf(i)==='extra'&&!Ro[i]&&!solids[i].open,loops=openings.map(o=>{const L=o.verts.map(v=>get(skin.P,v)),l=[0,1,2].map(k=>Math.min(...L.map(p=>p[k]))),h=[0,1,2].map(k=>Math.max(...L.map(p=>p[k])));return{L,l,h}});
+  const ex=hi.map((x,k)=>x-lo[k]),d0=len(ex),bvh=new BVH(skin.P,skin.T),free=i=>roleOf(i)==='extra'&&!Ro[i]&&!solids[i].open,pane=/glass|quartz|viewport|sapphire|acrylic|pmma|polycarb|玻璃|石英|視窗片|壓克力|亞克力/i,loops=openings.map(o=>{const L=o.verts.map(v=>get(skin.P,v)),l=[0,1,2].map(k=>Math.min(...L.map(p=>p[k]))),h=[0,1,2].map(k=>Math.max(...L.map(p=>p[k])));return{L,l,h}});
   // ① 整面大小的板被當成附件,而它背後沒有腔壁也沒有蓋板
   for(let i=0;i<solids.length;i++){if(!free(i))continue;const b=solids[i].box,e=[0,1,2].reduce((a,k)=>b.size[k]<b.size[a]?k:a),o=[0,1,2].filter(k=>k!==e);if(o.some(k=>b.size[k]<ex[k]*.5)||b.size[e]>Math.min(...o.map(k=>b.size[k]))*.35)continue;
     const c=(b.lo[e]+b.hi[e])/2,s=c>(lo[e]+hi[e])/2?1:-1,gap=s>0?b.lo[e]-hi[e]:lo[e]-b.hi[e];if(gap>40+d0*.05||gap<-b.size[e]-d0*.05)continue;const d=[0,0,0];d[e]=-s;let n=0,open=0;
@@ -233,8 +236,8 @@ export function doubts(solids,skin,openings,roleOf,Ro,{mode,lost=[],label,colors
       if(H.size){seen=true;put('front',`${Math.round(o.a)}×${Math.round(o.b)} 的開口前方有 ${label([...H.keys()][0])}，但沒有被認成蓋板或視窗，它的厚度還沒有檢查。`,[...H.keys()])}}
     if(!seen&&o.area>side*.45)put('open',`${Math.round(o.a)}×${Math.round(o.b)} 的開口幾乎佔滿一整面，但找不到門或蓋板。`)});
   // ④ 玻璃沒有被當成視窗(依名稱或透明玻璃常用的淺藍綠色)
-  const gl=[];for(let i=0;i<solids.length;i++){if(!free(i))continue;const b0=solids[i].box,b=b0.size,q=b.slice().sort((x,y)=>x-y),c=colors[i];if(q[0]>q[1]*.4||q[1]<25)continue;if(/glass|quartz|viewport|sapphire|玻璃|石英|視窗片|壓克力/i.test(solids[i].name||'')&&!/ring|frame|clamp|holder|框|環|壓/i.test(solids[i].name||'')||(c&&c[1]>.7&&c[2]>.75&&c[0]<c[2]-.12&&c[1]>c[0]&&openings.some(o=>{const x=sub(b0.lo.map((v,k)=>(v+b0.hi[k])/2),o.c),z=dot(x,o.n);return!o.glass&&z>-60&&z<200&&len(sub(x,mul(o.n,z)))<o.b*.3})))gl.push(i)}
-  if(gl.length)put('glass',`${gl.slice(0,3).map(label).join('、')}${gl.length>3?` 等 ${gl.length} 件`:''} 看起來是玻璃，但沒有被認成視窗，厚度還沒有檢查。`,gl);
+  const gl=[];for(let i=0;i<solids.length;i++){if(!free(i)&&!(['wall','cover','tube','rib'].includes(roleOf(i))&&!Ro[i]&&pane.test(solids[i].name||'')))continue;const b0=solids[i].box,b=b0.size,q=b.slice().sort((x,y)=>x-y),c=colors[i];if(q[0]>q[1]*.4||q[1]<25)continue;if(pane.test(solids[i].name||'')&&!/ring|frame|clamp|holder|框|環|壓/i.test(solids[i].name||'')||(c&&c[1]>.7&&c[2]>.75&&c[0]<c[2]-.12&&c[1]>c[0]&&openings.some(o=>{const x=sub(b0.lo.map((v,k)=>(v+b0.hi[k])/2),o.c),z=dot(x,o.n);return!o.glass&&z>-60&&z<200&&len(sub(x,mul(o.n,z)))<o.b*.3})))gl.push(i)}
+  if(gl.length)put('glass',`${gl.slice(0,3).map(label).join('、')}${gl.length>3?` 等 ${gl.length} 件`:''} 看起來是玻璃，但沒有被認成視窗，還沒有用玻璃或壓克力的強度檢查。`,gl);
   // ⑤ 沒計入的長型零件太多
   {const V=i=>Math.abs(solids[i].vol),w=solids.reduce((a,s,i)=>a+(roleOf(i)==='wall'||roleOf(i)==='rib'?V(i):0),0),L=lost.filter(i=>!Ro[i]);if(L.reduce((a,i)=>a+V(i),0)>w*.25)put('lost',`有 ${L.length} 件貼著腔壁的大型零件沒有計入強度，請確認是不是補強件。`,L)}
   return out}
