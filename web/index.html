@@ -11,9 +11,9 @@
 <button class="btn sq hd" id="redo" title="重做 Ctrl+Y" aria-label="重做"><svg class="i"><path d="M15 8H6a4.500 4.500 0 000 9h5M12 4.500L15.500 8 12 11.500"/></svg></button>
 <button class="btn onlyM rb" id="tog">結果</button>
 <button class="btn" id="report">報告</button>
-<label class="btn pri" for="stp" tabindex="0" id="open">開啟 STEP</label><input type="file" id="stp" accept=".stp,.step,.json" hidden></header>
+<label class="btn pri" for="stp" tabindex="0" id="open">開啟<span class="nP">STEP</span></label><input type="file" id="stp" accept=".stp,.step,.json" hidden></header>
 <section id="left"><nav role="tablist" id="nav"></nav><div id="panel"></div>
-<div id="run"><button class="btn" id="nx" hidden></button><button class="btn pri" id="go">開始分析</button><label class="au"><input type="checkbox" id="auto" checked>改參數後自動重算</label><p id="stale"></p></div></section>
+<div id="run"><button class="btn" id="nx" hidden></button><div class="gr"><button class="btn pri" id="go">開始分析</button><button class="btn" id="stop" hidden>取消</button></div><button class="btn onlyP" id="seer" hidden></button><label class="au"><input type="checkbox" id="auto" checked>改參數後自動重算</label><p id="stale"></p></div></section>
 <main id="view">
 <div class="tl"><div class="seg" id="modes"></div><div id="cut" hidden><select id="cutax" aria-label="剖切方向"><option value="0">X</option><option value="1">Y</option><option value="2">Z</option></select><input type="range" id="cutf" min="0" max="1" step=".005" value=".5" aria-label="剖切位置"><button class="link" id="cutflip">反向</button></div></div>
 <div class="tr"><button class="btn" data-v="iso">等角</button><button class="btn" data-v="front">前</button><button class="btn" data-v="right">右</button><button class="btn" data-v="top">上</button><button class="btn" id="bcut" aria-pressed="false">剖切</button><button class="btn" id="bx" aria-pressed="false">透視</button><button class="btn" id="bgas" aria-pressed="false">氣體</button></div>
