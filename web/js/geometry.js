@@ -145,7 +145,7 @@ export function extractSkin(meshes,M,Ro={},focus=null){
     if(best&&!focus)loose1=openness(u,best.set)>.06;if(best&&best.v>bigV*.04&&!(single&&single.v>best.v*1.02))asm=tidy(u,best.set,solids,D,Ro,single&&single.v>bigV*.04?single.si:-1,BP);else best=single}}
   if(!asm&&best&&best.v>bigV*.04){const q=solids[best.si];q.own=new Int32Array(q.nf).fill(best.si);asm=tidy(q,best.set,solids,D,Ro)}
   // 機台外罩、機架圍出的空間通常比腔體大但到處是開口,真空腔則除了接管口以外是封閉的:找不到腔體或找到的空間敞開時,逐群再找一次
-  if(!focus&&solids.length>5&&M&&!Object.keys(Ro).length&&(!asm||loose1)){const R=[];for(const g of nests(solids,D)){let s;try{s=extractSkin(meshes,M,Ru,g)}catch{continue}if(s.mode==='wall'&&s.volume>5e5&&s.openings.length&&!s.doubt.some(d=>/plate|loop|open/.test(d.code))&&(!asm||s.volume>best.v*.02))R.push([s,g.size])}
+  if(!focus&&solids.length>5&&M&&(!asm||loose1)){const R=[],W=Object.keys(Ro).filter(i=>Ro[i]==='wall').map(Number);for(const g of nests(solids,D)){if(W.some(i=>!g.has(i)))continue;let s;try{s=extractSkin(meshes,M,Ru,g)}catch{continue}if(s.mode==='wall'&&s.volume>5e5&&s.openings.length&&!s.doubt.some(d=>/plate|loop|open/.test(d.code))&&(!asm||s.volume>best.v*.02))R.push([s,g.size])}
     R.sort((a,b)=>b[0].volume-a[0].volume);if(R.length){const[s,n]=R[0];s.warnings.unshift(`這是整機模型：已選出其中封閉的腔體（約 ${(s.volume/1e6).toFixed(0)} L）來分析，機架、外罩等其他 ${meshes.length-n} 個零件只當附件顯示。若選錯，請在零件頁指定腔壁。`);if(R[1]&&R[1][0].volume>s.volume*.4)s.doubt.push({code:'choice',text:`檔案裡有 ${R.length} 個可能的腔體，目前選了最大的一個，請確認。`,solids:s.parts.filter(p=>p.role==='wall').map(p=>p.i)});return s}
     }
   if(asm){mode='wall';src=asm.src;keep=asm.keep;flip=-1}
