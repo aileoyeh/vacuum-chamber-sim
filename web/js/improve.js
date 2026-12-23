@@ -25,16 +25,18 @@ export function variants(D,skin,hint){hint??=D.hint;const V=[],add=(label,f)=>{c
      // 原有的肋不動,只加入避得開的新肋
      const keep=new Set(p.map(x=>Math.round(x*10)/10)),nw=a.pos.filter(x=>!p.some(y=>Math.abs(x-y)<1)&&q.some(([m,l])=>Math.abs(x-m)<=l+1));if(!nw.length)return;r.pos=[...keep,...nw].sort((x,y)=>x-y);r.off=0;r.sp=0;r.count=r.pos.length;c++});return c>0};
   // 控制設計的板:依利用率估需要的厚度(變形∝1/t³、應力∝1/t²)
-  const gf=skin.faces[hint?.face],G=gf?.main&&!gf.tube?gf:null,need=t=>{const x=Math.max(1.05,(hint.u||1.3)*1.1),k=Math.min(2,x**(hint.kind==='defl'?1/3:1/2));return STDT.find(q=>q>=t*k&&q>t+.05)??Math.ceil(t*k)};
+  const gf=skin.faces[hint?.face],G=gf?.main&&!gf.tube?gf:null,need=(t,u=hint.u,kind=hint.kind)=>{const x=Math.max(1.05,(u||1.3)*1.1),k=Math.min(2,x**(kind==='defl'?1/3:1/2));return STDT.find(q=>q>=t*k&&q>t+.05)??Math.ceil(t*k)};
   const off=f=>Math.hypot(...f.c.map((v,k)=>(v-G.c[k])*(1-Math.abs(G.n[k]))));
   const opp=G&&mains.filter(f=>f.id!==G.id&&f.planar&&G.planar&&f.n.reduce((s,v,k)=>s+v*G.n[k],0)<-.9).sort((a,b)=>off(a)-off(b))[0];
   // 折彎件的平面與圓角是同一片板,只能整片一起換厚度
   const bd=G?bends(skin,[G.id]):[],sheet=bd.length?[...mains.filter(f=>f.t0&&Math.abs(f.t0-G.t0)<.3).map(f=>f.id),...bd]:null;
   const pl=(d,both)=>{for(const i of sheet||[G.id,...(both&&opp?[opp.id]:[])])d.faces[i].t=Math.max(d.faces[i].t,need(D.faces[G.id].t))};
   const n0=sheet&&sheet.length-bd.length,gl=G&&sheet?`加厚折彎板件（${n0} 個平面與圓角）${fmt(D.faces[G.id].t)} → ${need(D.faces[G.id].t)} mm`:G&&`加厚 ${G.name} ${fmt(D.faces[G.id].t)} → ${need(D.faces[G.id].t)} mm`,both=G&&opp?`加厚 ${G.name}與對側 ${opp.name}到 ${need(D.faces[G.id].t)} mm`:'';
-  if(G){add(gl,d=>pl(d));if(opp&&!sheet)add(both,d=>pl(d,1))}
+  // 變形超標的不只一片時,各依自己的超標程度一起加厚(只加厚一片,最大變形會跳到下一片)
+  const ov=(hint?.over||[]).filter(o=>mains.some(f=>f.id===o.face)),grp=o=>{const f=skin.faces[o.face],b=bends(skin,[f.id]);return b.length?[...mains.filter(q=>q.t0&&Math.abs(q.t0-f.t0)<.3).map(q=>q.id),...b]:[f.id]},all=d=>ov.forEach(o=>{const t=need(D.faces[o.face].t,o.u,'defl');for(const i of grp(o))d.faces[i].t=Math.max(d.faces[i].t,t)}),nOv=new Set(ov.flatMap(grp)).size,many=G&&nOv>(sheet||[1,...(opp?[1]:[])]).length;
+  if(G){add(gl,d=>pl(d));if(opp&&!sheet)add(both,d=>pl(d,1));if(many)add(`變形超標的板都加厚（${ov.length} 片）`,all)}
   const bt=G?(sheet?'折彎板件加厚':opp?'兩側板加厚':`${G.name}加厚`):'主板加厚一級',tk=(d)=>G?pl(d,1):thick(d,1);
-  if(R.length){add('肋高加 50%',d=>high(d,1.5));add('肋間加密',more);if(!G)add(`主板加厚一級(${fmt(tm)} → ${up(tm)} mm)`,d=>thick(d,1));add(`肋高加 50% + ${bt}`,d=>{high(d,1.5);tk(d)});if(!G)add('肋高加倍 + 肋間加密',d=>{high(d,2);return more(d)});add(`肋高加倍 + 肋間加密 + ${G?'所有主板':'主板'}加厚一級`,d=>{high(d,2);thick(d,1);if(G)pl(d,1);return more(d)||!!G})}
+  if(R.length){add('肋高加 50%',d=>high(d,1.5));add('肋間加密',more);if(!G)add(`主板加厚一級(${fmt(tm)} → ${up(tm)} mm)`,d=>thick(d,1));add(many?`肋高加 50% + 變形超標的板都加厚`:`肋高加 50% + ${bt}`,d=>{high(d,1.5);tk(d);if(many)all(d)});if(!G)add('肋高加倍 + 肋間加密',d=>{high(d,2);return more(d)});add(`肋高加倍 + 肋間加密 + ${G?'所有主板':'主板'}加厚一級`,d=>{high(d,2);thick(d,1);if(G)pl(d,1);if(many)all(d);return more(d)||!!G})}
   else{const nr=(d,n)=>{const ex=[0,1,2].map(k=>skin.hi[k]-skin.lo[k]),k=ex.indexOf(Math.max(...ex)),fs=mains.filter(f=>!f.planar||Math.abs(f.n[k])<.3).map(f=>f.id);if(!fs.length)return false;const h=Math.max(20,r5(skin.D*.05)),t=Math.max(5,Math.round(tm*.9)),r={id:Date.now()%1e8|0,on:true,faces:fs,axis:k,count:n,sp:0,off:0,h,t,type:'flat',fw:Math.round(h*.6),ft:t};if(ribClash(r,skin,d).length){r.pos=avoidPorts(r,skin,d).pos;r.count=r.pos.length}d.skip={...d.skip,rib:false};d.ribs=[...d.ribs.filter(r=>r.on!==false),r]};
     add('加 2 道環肋',d=>nr(d,2));add('加 3 道環肋',d=>nr(d,3));add(`主板加厚一級(${fmt(tm)} → ${up(tm)} mm)`,d=>thick(d,1));if(!G)add(`主板加厚兩級(${fmt(tm)} → ${up(tm,2)} mm)`,d=>thick(d,2));add('加 3 道環肋 + 主板加厚一級',d=>{if(nr(d,3)===false)return false;thick(d,1)})}
   return V}
