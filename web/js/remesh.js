@@ -32,7 +32,7 @@ export function buildShell(skin,design,h,log=()=>{}){
   const nF=skin.faces.length,regions=skin.faces.map((f,i)=>({type:'wall',face:i,t:design.faces[i].t}));
   const P=skin.P.slice(),T=skin.T.slice(),F=skin.F.slice();
   // 1. 封蓋開口(管端盲板 / 視窗 / 泵浦介面)
-  skin.openings.forEach((o,i)=>{const c=P.length/3,f=regions.length;P.push(...o.c);const L=o.verts;for(let k=0;k<L.length;k++){T.push(L[(k+1)%L.length],L[k],c);F.push(f)}regions.push({type:'cap',port:i,t:design.ports[i].t})});
+  skin.openings.forEach((o,i)=>{const c=P.length/3,f=regions.length;P.push(...o.c);const L=o.verts;for(let k=0;k<L.length;k++){T.push(L[(k+1)%L.length],L[k],c);F.push(f)}regions.push({type:'cap',port:i,t:design.ports[i].t,...(o.cover?{cover:true}:{})})});
   const m=new Mesh(P,T,F);
   const mark=()=>{const e=new Map();for(let t=0;t<m.F.length;t++)if(m.F[t]>=0)for(let j=0;j<3;j++){const k=ekey(m.T[3*t+j],m.T[3*t+(j+1)%3]);if(!e.has(k))e.set(k,[]);e.get(k).push(t)}return e};
   for(const[k,ts]of mark()){const fs=[...new Set(ts.map(t=>m.F[t]))].sort((a,b)=>a-b);if(fs.length>1)m.feat.set(k,'b'+fs.join('_'));else if(ts.length===1)m.feat.set(k,'o')}

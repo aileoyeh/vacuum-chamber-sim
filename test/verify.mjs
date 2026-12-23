@@ -17,6 +17,12 @@ for(const[nm,cl]of[['固定邊',1],['簡支邊',0]]){const a=500,t=10,p=.101325,
     return{g,p,r:solveShell(g,mat,p,{pins:ends?pen=>{for(let i=0;i<nc;i++)for(const j of[0,nl]){const v=g.id(i,j);pen(v,X[0]);pen(v,X[1])}pen(g.id(0,nl/2|0),X[2])}:null})}};
   {const R=250,t=5,{g,r,p}=cyl(R,250,t,64,10,false);chk('無限長圓管 挫曲 p_cr = 3D/R³',r.lambda[0]*p,E*t**3/(4*(1-nu*nu)*R**3),.05);chk('圓筒環向應力 pR/t',r.sMem.reduce((a,b)=>a+b)/r.sMem.length,p*R/t,.02)}
   {const R=250,t=3,L=700,{r,p}=cyl(R,L,t,72,20,true);let b=1e9,bn;const D=E*t**3/(12*(1-nu*nu)),lam=Math.PI*R/L;for(let n=2;n<14;n++){const q=n*n+lam*lam,pc=(D/R**3*q*q+E*t/R*lam**4/(q*q))/(n*n-1+.0*lam*lam);if(pc<b){b=pc;bn=n}}chk(`簡支圓筒 側壓挫曲(Donnell/Mises, n=${bn})`,r.lambda[0]*p,b,.08)}}
+{ // 門只靠密封面壓住:開口方盒 + 可滑動的簡支門,對照 CalculiX S6 薄殼(bench/accuracy/ref_door.py,h=28)
+  const{openBox}=await import('../bench/accuracy/openbox.mjs'),{buildShell}=await import('../web/js/remesh.js'),{doorLoad}=await import('../web/js/fem.js');const{skin,design}=openBox(),m=buildShell(skin,design,28),p=.101325,reg=m.regions.findIndex(r=>r.cover),f=new Float64Array(2*m.P.length);
+  doorLoad(m,reg,p,f);const F=[0,0,0],M=[0,0,0];for(let v=0;v<m.P.length/3;v++){const a=f.subarray(6*v,6*v+3),x=m.P.subarray(3*v,3*v+3);for(let k=0;k<3;k++){F[k]+=a[k];M[k]+=x[(k+1)%3]*a[(k+2)%3]-x[(k+2)%3]*a[(k+1)%3]}}
+  chk('門板壓力移到開口邊 合力',F[1],p*520*520,1e-6);chk('門板壓力移到開口邊 合力矩(歸一)',1+Math.hypot(...M)/(p*520**3),1,1e-6);
+  const r=solveShell(m,mat,p,{buckling:false}),at=(x,k)=>{let b=1e9,o;for(let e=0;e<m.R.length;e++)if(m.regions[m.R[e]].type==='wall')for(let j=0;j<3;j++){const v=m.T[3*e+j],d=Math.hypot(m.P[3*v]-x[0],m.P[3*v+1]-x[1],m.P[3*v+2]-x[2]);if(d<b){b=d;o=k?Math.max(r.sOut[3*e+j],r.sIn[3*e+j]):r.U[3*v]}}return o};
+  chk('密封門方盒 開口邊內縮',at([-260,0,0])-at([260,0,0]),.3165,.03);chk('密封門方盒 側壁中央應力',at([260,255,0],1),11.84,.04);chk('密封門方盒 背板中央應力',at([0,510,0],1),9.81,.04)}
 { // 抽氣:定速、無出氣 → 指數下降
   const{pumpdown}=await import('../web/js/rules.js');const r=pumpdown({V:100,A:0},{S1:36,ult1:0,hv:false,dPort:1e4,lPort:1,dPipe:1e4,lPipe:0,leak:0,q:0,target:100},101325);chk('抽氣時間 (V/S)ln(P0/P1)',r.tTarget,100/10*Math.log(1013.25),.03)}
 { // 開窗孔的門板:同心圓孔有閉合解(簡支外緣、孔邊承受視窗反力);方孔以 CalculiX S6 薄板(t=4,b=500)為獨立對照

@@ -1,5 +1,5 @@
 // 三角形平板殼有限元素：膜 = ANDES/OPT(含鑽轉自由度)、彎曲 = DKT;多波前 Cholesky;線性挫曲(Lanczos)
-import{sub,dot,cross,norm,len,get,add,mul}from'./geometry.js';
+import{sub,dot,cross,norm,len,get,add,mul,ekey}from'./geometry.js';
 const mm=(A,B,n,k,m)=>{const C=new Float64Array(n*m);for(let i=0;i<n;i++)for(let l=0;l<k;l++){const a=A[i*k+l];if(a)for(let j=0;j<m;j++)C[i*m+j]+=a*B[l*m+j]}return C};
 const tr=(A,n,m)=>{const B=new Float64Array(n*m);for(let i=0;i<n;i++)for(let j=0;j<m;j++)B[j*n+i]=A[i*m+j];return B};
 const MI=[0,1,5,6,7,11,12,13,17],BI=[2,3,4,8,9,10,14,15,16];
@@ -109,13 +109,16 @@ function partialChol(A,m,np){const NB=48,W=new Float64Array(m*NB);
 /**
  * model: {P,T,R,regions,nSkin,welds}, mat(region)->{E,nu}, p[MPa] 外壓-內壓, fix:null|Set(節點)
  */
-export function solveShell(model,mat,p,{fix=null,buckling=true,loadStiff=true,progress=()=>{},pins=null,force=null}={}){
+export function solveShell(model,mat,p,{fix=null,buckling=true,loadStiff=true,progress=()=>{},pins=null,force=null,rigidDoor=false}={}){
   const{P,T,R,regions}=model,n=P.length/3,ne=R.length,S=model.solver??=new Solver(P,T);
-  const isSkin=e=>regions[R[e]].type!=='rib',par=e=>{const r=regions[R[e]],m=mat(r);return[r.t,m.E,m.nu]};
+  const isSkin=e=>regions[R[e]].type!=='rib',isDoor=e=>!rigidDoor&&regions[R[e]].cover,
+    // 門與蓋板只靠密封面壓住,不參與腔壁受力:勁度縮到可忽略(只讓圖面跟著開口邊移動),壓力改由 doorLoad 放到開口邊
+    par=e=>{const r=regions[R[e]],m=mat(r);return[r.t,isDoor(e)?m.E*1e-6:m.E,m.nu]};
   // 元素座標系與膜矩陣在組裝、應力、焊道三處共用
   const mem=new Array(ne),el=e=>{let q=mem[e];if(!q){const[t,E,nu]=par(e),f=frame(P,T[3*e],T[3*e+1],T[3*e+2]);q=mem[e]={f,m:membrane(f.x,f.y,t,E,nu)}}return q};
   const Ke=e=>{const[t]=par(e);const{f,m}=el(e);return elemK(f,m,t)};
-  const f=new Float64Array(6*n);for(let e=0;e<ne;e++)if(isSkin(e)){const a=get(P,T[3*e]),c=cross(sub(get(P,T[3*e+1]),a),sub(get(P,T[3*e+2]),a));for(let j=0;j<3;j++)for(let k=0;k<3;k++)f[T[3*e+j]*6+k]-=p*c[k]/6}
+  const f=new Float64Array(6*n);for(let e=0;e<ne;e++)if(isSkin(e)&&!isDoor(e)){const a=get(P,T[3*e]),c=cross(sub(get(P,T[3*e+1]),a),sub(get(P,T[3*e+2]),a));for(let j=0;j<3;j++)for(let k=0;k<3;k++)f[T[3*e+j]*6+k]-=p*c[k]/6}
+  if(!rigidDoor)regions.forEach((r,i)=>{if(r.cover)doorLoad(model,i,p,f)});
   if(force)for(let i=0;i<f.length;i++)f[i]+=force[i];
   const extra=new Map(),big=210000*1e5,pen=(v,d,o=0)=>{let x=extra.get(v);if(!x)extra.set(v,x=new Float64Array(36));for(let i=0;i<3;i++)for(let j=0;j<3;j++)x[(i+o)*6+j+o]+=big*d[i]*d[j]};
   const X=[[1,0,0],[0,1,0],[0,0,1]];if(pins)pins(pen);else if(fix?.size){for(const v of fix)for(const d of X){pen(v,d);pen(v,d,3)}}
@@ -150,12 +153,14 @@ export function solveShell(model,mat,p,{fix=null,buckling=true,loadStiff=true,pr
   let modes=null;
   if(buckling){progress('挫曲特徵值分析',.65);const KL=new Float64Array(324),{ptr,col}=S,KG=new Float64Array(36*col.length); // 6x6 塊稀疏列
     let c0=[0,0,0];for(let v=0;v<n;v++)c0=add(c0,mul(get(P,v),1/n));
-    for(let e=0;e<ne;e++){const[t]=par(e),fr=el(e).f,A=fr.x[1]*fr.y[2]/2,sx=Nm[3*e]*t,sy=Nm[3*e+1]*t,sxy=Nm[3*e+2]*t,kl=KL.fill(0);
+    for(let e=0;e<ne;e++){if(isDoor(e))continue;const[t]=par(e),fr=el(e).f,A=fr.x[1]*fr.y[2]/2,sx=Nm[3*e]*t,sy=Nm[3*e+1]*t,sxy=Nm[3*e+2]*t,kl=KL.fill(0);
       for(const[a,b]of GP){const[Hx,Hy]=dktH(fr.x,fr.y,a,b);for(let i=0;i<9;i++)for(let j=0;j<9;j++)kl[BI[i]*18+BI[j]]+=(sx*Hx[i]*Hx[j]+sy*Hy[i]*Hy[j]+sxy*(Hx[i]*Hy[j]+Hy[i]*Hx[j]))*A/3}
       const K=toGlobal(kl,fr);
       if(loadStiff&&isSkin(e)){const x=[0,1,2].map(j=>sub(get(P,T[3*e+j]),c0));for(const[i,j,k]of[[0,1,2],[1,2,0],[2,0,1]]){const q=x[k],W=[0,-q[2],q[1],q[2],0,-q[0],-q[1],q[0],0];for(let a=0;a<3;a++)for(let b=0;b<3;b++){const v=-p*W[a*3+b]/6;K[(i*6+a)*18+j*6+b]+=v;K[(j*6+b)*18+i*6+a]+=v}}}
       for(let i=0;i<3;i++){const a=T[3*e+i];for(let j=0;j<3;j++){const b=T[3*e+j];let z=ptr[a];while(col[z]!==b)z++;for(let p=0;p<6;p++)for(let q=0;q<6;q++)KG[36*z+p*6+q]+=K[(i*6+p)*18+j*6+q]}}}
-    const mulG=x=>{const y=new Float64Array(6*n);for(let v=0;v<n;v++)for(let z=ptr[v];z<ptr[v+1];z++){const c=6*col[z],x0=x[c],x1=x[c+1],x2=x[c+2],x3=x[c+3],x4=x[c+4],x5=x[c+5];for(let p=0,r=36*z;p<6;p++,r+=6)y[6*v+p]-=KG[r]*x0+KG[r+1]*x1+KG[r+2]*x2+KG[r+3]*x3+KG[r+4]*x4+KG[r+5]*x5}return y};
+    // 門面隨開口邊移動:以「開口邊 → 邊上節點平均點」的扇形面補上壓力隨動項,封閉曲面的壓力才是保守力
+    const fans=!loadStiff||rigidDoor?[]:regions.flatMap((r,i)=>r.cover?[doorFan(model,i,p,c0)]:[]);
+    const mulG=x=>{const y=new Float64Array(6*n);for(let v=0;v<n;v++)for(let z=ptr[v];z<ptr[v+1];z++){const c=6*col[z],x0=x[c],x1=x[c+1],x2=x[c+2],x3=x[c+3],x4=x[c+4],x5=x[c+5];for(let p=0,r=36*z;p<6;p++,r+=6)y[6*v+p]-=KG[r]*x0+KG[r+1]*x1+KG[r+2]*x2+KG[r+3]*x3+KG[r+4]*x4+KG[r+5]*x5}for(const g of fans)g(x,y);return y};
     const ds=(a,b)=>{let s=0;for(let i=0;i<a.length;i++)s+=a[i]*b[i];return s};
     const q=[],Kq=[],al=[],be=[];let r=new Float64Array(6*n),seed=7;for(let i=0;i<r.length;i++){seed=(seed*16807)%2147483647;r[i]=i%6<3?seed/2147483647-.5:0}
     let v=S.solve(r),kv=r;let nr=Math.sqrt(ds(v,kv));const M=48;let last=0;
@@ -169,6 +174,22 @@ export function solveShell(model,mat,p,{fix=null,buckling=true,loadStiff=true,pr
   const U=new Float32Array(3*n);for(let v=0;v<n;v++)for(let k=0;k<3;k++)U[3*v+k]=u[6*v+k];
   return{U,sOut,sIn,sMem,welds,lambda:modes?Array.from(modes):null,mode:modes?.shape||null,full:u};
 }
+/** 區域外圈的有向邊 */
+const rimOf=({T,R},reg)=>{const E=new Map();for(let e=0;e<R.length;e++)if(R[e]===reg)for(let j=0;j<3;j++){const a=T[3*e+j],b=T[3*e+(j+1)%3],k=ekey(a,b);E.has(k)?E.set(k,null):E.set(k,[a,b])}return[...E.values()].filter(Boolean)};
+function doorFan(m,reg,p,c0){const ed=rimOf(m,reg),N=[...new Set(ed.flat())],M=N.length,cen=mul(N.reduce((s,v)=>add(s,get(m.P,v)),[0,0,0]),1/M),q=v=>sub(v<0?cen:get(m.P,v),c0);
+  return(x,y)=>{const uc=[0,0,0],fc=[0,0,0];for(const v of N)for(let k=0;k<3;k++)uc[k]+=x[6*v+k]/M;const u=v=>v<0?uc:[x[6*v],x[6*v+1],x[6*v+2]],put=(v,f)=>{for(let k=0;k<3;k++)v<0?fc[k]+=f[k]:y[6*v+k]+=f[k]};
+    // K_ij = −p/6·[q_k]×,K_ji = K_ijᵀ;y −= K·x
+    for(const[a,b]of ed)for(const[i,j,k]of[[a,b,-1],[b,-1,a],[-1,a,b]]){const Q=q(k);put(i,mul(cross(Q,u(j)),p/6));put(j,mul(cross(Q,u(i)),-p/6))}
+    for(const v of N)for(let k=0;k<3;k++)y[6*v+k]+=fc[k]/M}}
+/** 門板所受壓力換成開口邊的節點力:每塊面積的壓力交給最近的邊(45° 分配),再線性微調,使合力與合力矩和原壓力完全相同 */
+export function doorLoad({P,T,R},reg,p,f){const tris=[];for(let e=0;e<R.length;e++)if(R[e]===reg)tris.push([T[3*e],T[3*e+1],T[3*e+2]]);
+  const ed=rimOf({T,R},reg).map(([a,b])=>{const A=get(P,a),d=sub(get(P,b),A);return{a,b,A,d,L:dot(d,d)}});if(!ed.length)return;let F=[0,0,0];const w=new Map(),q=[],N=4;
+  for(const t of tris){const[a,b,c]=t.map(v=>get(P,v)),u=sub(b,a),v=sub(c,a),n=mul(cross(u,v),-p/2);F=add(F,n);const g=len(n)/(N*N),put=(i,j)=>q.push([add(a,add(mul(u,i/N),mul(v,j/N))),g]);for(let i=0;i<N;i++)for(let j=0;j<N-i;j++){put(i+1/3,j+1/3);if(i+j<N-1)put(i+2/3,j+2/3)}}
+  for(const[x,g]of q){let best=1e30,s0=0,e0;for(const e of ed){const s=Math.max(0,Math.min(1,dot(sub(x,e.A),e.d)/e.L)),r=sub(sub(x,e.A),mul(e.d,s)),d=dot(r,r);if(d<best){best=d;s0=s;e0=e}}w.set(e0.a,(w.get(e0.a)||0)+g*(1-s0));w.set(e0.b,(w.get(e0.b)||0)+g*s0)}
+  const n=norm(F),W=q.reduce((s,x)=>s+x[1],0),c=mul(q.reduce((s,x)=>add(s,mul(x[0],x[1])),[0,0,0]),1/W),e1=norm(cross(n,Math.abs(n[0])<.7?[1,0,0]:[0,1,0])),e2=cross(n,e1),X=v=>{const r=sub(get(P,v),c);return[dot(r,e1),dot(r,e2)]};
+  let s=[0,0,0,0,0,0];for(const[v,g]of w){const[x,y]=X(v);s=[s[0]+g,s[1]+g*x,s[2]+g*y,s[3]+g*x*x,s[4]+g*x*y,s[5]+g*y*y]}
+  const D=s[0]*(s[3]*s[5]-s[4]**2)-s[1]*(s[1]*s[5]-s[4]*s[2])+s[2]*(s[1]*s[4]-s[3]*s[2]),Ft=len(F),k0=Ft*(s[3]*s[5]-s[4]**2)/D,k1=Ft*(s[2]*s[4]-s[1]*s[5])/D,k2=Ft*(s[1]*s[4]-s[2]*s[3])/D;
+  for(const[v,g]of w){const[x,y]=X(v),z=g*(k0+k1*x+k2*y);for(let k=0;k<3;k++)f[6*v+k]+=n[k]*z}}
 /** v、Kv 對 (q,Kq) 作 K 內積正交化 */
 function ortho(v,kv,q,Kq){const n=v.length;let a=0,b=0,c=0,d=0;for(let k=0;k<n;k+=6){a+=v[k]*Kq[k]+v[k+4]*Kq[k+4];b+=v[k+1]*Kq[k+1]+v[k+5]*Kq[k+5];c+=v[k+2]*Kq[k+2];d+=v[k+3]*Kq[k+3]}const s=a+b+c+d;for(let k=0;k<n;k++){v[k]-=s*q[k];kv[k]-=s*Kq[k]}}
 /**
