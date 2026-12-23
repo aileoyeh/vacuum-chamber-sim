@@ -44,7 +44,8 @@ export function coverEval(o,port,p,mat){const G=PANES[port.gm]||GLASS,g=port.typ
   // 與二次厚殼元素(CalculiX S6,t/b=0.01–0.08)比對後加上餘裕:一般區域 ×1.1、孔角 ×1.3、變形 ×(1+2t/b)。孔角屬局部應力,上限取降伏(與接管根部同準則)
   if(k){const f=p/(t*t)*Math.max(1,(3+g.nu)/3.3);s=1.1*k.s*f;d=k.d*(1-g.nu**2)*p/(g.E*t**3)*(1+2*t/(o.round?o.d:o.b));const c=1.3*k.c*f;if(c/mat.Sy>s/g.al)return{s:c,d,allow:mat.Sy,u:c/mat.Sy,tmin:t*Math.sqrt(c/mat.Sy),corner:true}}
   else if(o.round){const r=sealD(o,port)/2;s=3*(3+g.nu)/8*p*r*r/(t*t);d=3*(1-g.nu)*(5+g.nu)*p*r**4/(16*g.E*t**3)}
-  else{const k=o.a/o.b;let i=1;while(BETA[i][0]<k)i++;const f=(k-BETA[i-1][0])/(BETA[i][0]-BETA[i-1][0]),g1=Math.min(1,f),b=BETA[i-1][1]+g1*(BETA[i][1]-BETA[i-1][1]),al=ALPHA[i-1]+g1*(ALPHA[i]-ALPHA[i-1]);s=b*p*o.b**2/(t*t);d=al*p*o.b**4/(g.E*t**3)*(1-g.nu**2)/.91}
+  else{const k=Math.min(99,Math.max(1,o.a/o.b||1));let i=1;while(BETA[i][0]<k)i++;const f=(k-BETA[i-1][0])/(BETA[i][0]-BETA[i-1][0]),g1=Math.min(1,f),b=BETA[i-1][1]+g1*(BETA[i][1]-BETA[i-1][1]),al=ALPHA[i-1]+g1*(ALPHA[i]-ALPHA[i-1]);s=b*p*o.b**2/(t*t);d=al*p*o.b**4/(g.E*t**3)*(1-g.nu**2)/.91}
+  if(Number.isNaN(s)||Number.isNaN(d))return{s:Infinity,d:Infinity,allow:g.al,u:Infinity,tmin:100}; // 尺寸不合理就不放行
   return{s,d,allow:g.al,u:s/g.al,tmin:t*Math.sqrt(s/g.al)}}
 
 /** V[L], A[m²];pump: S1[m³/h] ult1[Pa] hv S2[L/s] ult2 sw[Pa] 管徑/長[mm] leak[Pa·L/s] q[Pa·m³/s·m² @1h] */
