@@ -5,7 +5,7 @@ def run(mean):
     def C(P,Pp,legs):
         r=0
         for d,l in legs:
-            D,L=d/10,l/10; Pm=(P+Pp)/2 if mean else P; r+=1/(12.1*D**3/(L+1.33*D)+1.35*Pm*D**4/(L+1.33*D))
+            D,L=d/10,l/10; Pm=(P+Pp)/2 if mean else P; x=l/d; le=x*(1+1/(3+6*x/7)); r+=1/(11.6*np.pi*D*D/4/(1+.75*le)+1.35*Pm*D**4/(L+1.33*D))
         return 1/r
     legs=[(c['dPort'],c['lPort'])]+[(x['d'],x['L']) for x in c['legs']]
     def f(t,y,hv):

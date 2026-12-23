@@ -9,6 +9,9 @@ const prog=id=>(msg,x)=>postMessage({id,progress:msg,x});
 const need=(d)=>({faces:d.faces,ports:d.ports,extra:d.extra.map(e=>({...e})),ribs:(d.skip?.rib?[]:d.ribs).filter(r=>r.on!==false).map(r=>({...r,pos:ribPositions(r,skin.faces)}))});
 function model(d,q,p){const g=need(d),h=meshSize(skin.area,q),key=JSON.stringify([g,h,d.mat]);if(cache.key===key)return cache.m;p('劃分網格',.02);const m=buildShell(skin,g,h,x=>p('劃分網格',x));cache={key,m};return m}
 const fixSet=(d,m)=>{if(d.support!=='fixed'||!d.fix.length)return null;const s=new Set();for(let e=0;e<m.R.length;e++)if(d.fix.includes(m.regions[m.R[e]].face)&&m.regions[m.R[e]].type==='wall')for(let j=0;j<3;j++)s.add(m.T[3*e+j]);return s};
+/** 單次試算:回傳應力、變形、挫曲、質量、最大利用率與未通過項目 */
+const trial=(d,mesh)=>{const m=buildShell(skin,need(d),meshSize(skin.area,mesh)),res=solveShell(m,regionMat(d),d.press.atm*1e-6,{fix:fixSet(d,m)}),s=summarize(m,res,skin,d),c=checks(s,res,m,skin,d,null).filter(x=>['yield','joint','haz','defl','buck','weld','local'].includes(x.id));
+  return{s:Math.max(s.main.v,s.rib.v),u:s.u.v,l:s.lambda,m:s.mass,w:Math.max(...c.map(x=>x.u)),bad:c.filter(x=>x.st==='bad').map(x=>x.name)}};
 onmessage=async({data:{id,cmd,...a}})=>{const p=prog(id);try{
   if(cmd==='load'){p('載入 CAD 核心',.05);
     if(!occt)occt=await init({locateFile:f=>new URL('../vendor/'+f,import.meta.url).href});
@@ -20,10 +23,14 @@ onmessage=async({data:{id,cmd,...a}})=>{const p=prog(id);try{
   else if(cmd==='reskin'){p('依新的零件角色重新判讀',.3);const s=extractSkin(lastMs,MF,a.roles);if(skin.mode==='wall'&&(s.mode!=='wall'||s.faces.length<3||s.volume<skin.volume*.1))throw Error('這樣指定組不出封閉的腔體，已還原原本的角色');skin=s;cache={};postMessage({id,ok:{skin}})}
   else if(cmd==='mesh'){const m=model(a.design,a.design.mesh,p),len=w=>w.edges.reduce((s,[i,j])=>s+Math.hypot(m.P[3*i]-m.P[3*j],m.P[3*i+1]-m.P[3*j+1],m.P[3*i+2]-m.P[3*j+2]),0);postMessage({id,ok:{P:m.P,welds:m.welds.map(({elems,...w})=>({...w,len:len(w),t:w.t?w.t:w.face!==undefined?m.regions[w.face].t:m.regions[m.R[elems[0]]].t}))}})}
   else if(cmd==='solve'){const d=a.design,m=model(d,d.mesh,p),res=solveShell(m,regionMat(d),d.press.atm*1e-6,{fix:fixSet(d,m),progress:p});delete res.full;const{solver,...mm}=m;postMessage({id,ok:{model:mm,res,q:quality(m)}})}
-  else if(cmd==='advise'){const V=[{label:'目前設計',d:a.design},...variants(a.design,skin)],rows=[];for(const[i,v]of V.entries()){p(`試算 ${v.label}（${i+1}/${V.length}）`,i/V.length);try{const d=v.d,m=buildShell(skin,need(d),meshSize(skin.area,'fast')),res=solveShell(m,regionMat(d),d.press.atm*1e-6,{fix:fixSet(d,m)}),s=summarize(m,res,skin,d),c=checks(s,res,m,skin,d,null).filter(x=>['yield','defl','buck','weld','local'].includes(x.id));
-      rows.push({label:v.label,d:i?d:null,s:Math.max(s.main.v,s.rib.v),u:s.u.v,l:s.lambda,m:s.mass,w:Math.max(...c.map(x=>x.u)),bad:c.filter(x=>x.st==='bad').map(x=>x.name)})}catch(e){if(!i)throw e}}cache={};postMessage({id,ok:rows})}
-  else if(cmd==='optimize'){const list=[2,3,4,5,6,8,10,12,15,18,20,25,30,40],rows=[];let lo=0,hi=list.length-1;const run=i=>{const d=structuredClone(a.design);d.faces.forEach((f,k)=>{if(a.faces.includes(k))f.t=list[i]});
-      p(`試算板厚 ${list[i]} mm(第 ${rows.length+1} 次)`,rows.length/5);const m=buildShell(skin,need(d),meshSize(skin.area,'fast')),res=solveShell(m,regionMat(d),d.press.atm*1e-6,{fix:fixSet(d,m)}),s=summarize(m,res,skin,d),c=checks(s,res,m,skin,d,null).filter(x=>['yield','defl','buck','weld','local'].includes(x.id)),bad=c.filter(x=>x.st==='bad');
-      rows.push({t:list[i],s:Math.max(s.main.v,s.rib.v),u:s.u.v,l:s.lambda,m:s.mass,pass:!bad.length,why:bad.map(x=>x.name)});return!bad.length};
-    while(lo<hi){const k=(lo+hi)>>1;if(run(k))hi=k;else lo=k+1}if(!rows.some(r=>r.t===list[lo]))run(lo);rows.sort((x,y)=>x.t-y.t);postMessage({id,ok:{rows,best:rows.find(r=>r.t===list[lo]&&r.pass)?.t??null}})}
+  else if(cmd==='advise'){const V=[{label:'目前設計',d:a.design},...variants(a.design,skin)],rows=[];for(const[i,v]of V.entries()){p(`試算 ${v.label}（${i+1}/${V.length}）`,i/V.length*.6);try{rows.push({label:v.label,d:i?v.d:null,...trial(v.d,'fast')})}catch(e){if(!i)throw e}}
+    // 快速網格算過的方案,用使用者的網格複核後才算通過
+    const q=a.design.mesh,L=rows.filter(r=>!r.bad.length);for(const[i,r]of L.entries()){p(`以分析網格複核 ${r.label}（${i+1}/${L.length}）`,.6+.4*i/L.length);if(q!=='fast')Object.assign(r,trial(r.d||a.design,q));r.verified=true}for(const r of rows)r.verified??=false;cache={};postMessage({id,ok:rows})}
+  else if(cmd==='optimize'){const list=[2,3,4,5,6,8,10,12,15,18,20,25,30,40],rows=[],q=a.design.mesh;let lo=0,hi=list.length-1;
+    const run=(i,mesh)=>{const d=structuredClone(a.design);d.faces.forEach((f,k)=>{if(a.faces.includes(k))f.t=list[i]});p(mesh==='fast'?`試算板厚 ${list[i]} mm（第 ${rows.length+1} 次）`:`以分析網格複核板厚 ${list[i]} mm`,Math.min(.95,rows.length/6));
+      const{bad,w,...r}=trial(d,mesh),x={t:list[i],...r,pass:!bad.length,why:bad,verified:mesh===q},o=rows.findIndex(y=>y.t===x.t);o<0?rows.push(x):rows[o]=x;return x.pass};
+    while(lo<hi){const k=(lo+hi)>>1;if(run(k,'fast'))hi=k;else lo=k+1}
+    // 選定的板厚一定用使用者的網格複核;不通過就往上一級,直到通過或用完
+    let best=null;for(let i=lo;i<list.length;i++){const o=rows.find(r=>r.t===list[i]&&r.verified);if(o?o.pass:run(i,q)){best=list[i];break}}
+    rows.sort((x,y)=>x.t-y.t);postMessage({id,ok:{rows,best}})}
 }catch(e){postMessage({id,error:e.message||String(e)})}};

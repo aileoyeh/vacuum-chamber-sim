@@ -17,6 +17,32 @@ for(const[nm,cl]of[['固定邊',1],['簡支邊',0]]){const a=500,t=10,p=.101325,
     return{g,p,r:solveShell(g,mat,p,{pins:ends?pen=>{for(let i=0;i<nc;i++)for(const j of[0,nl]){const v=g.id(i,j);pen(v,X[0]);pen(v,X[1])}pen(g.id(0,nl/2|0),X[2])}:null})}};
   {const R=250,t=5,{g,r,p}=cyl(R,250,t,64,10,false);chk('無限長圓管 挫曲 p_cr = 3D/R³',r.lambda[0]*p,E*t**3/(4*(1-nu*nu)*R**3),.05);chk('圓筒環向應力 pR/t',r.sMem.reduce((a,b)=>a+b)/r.sMem.length,p*R/t,.02)}
   {const R=250,t=3,L=700,{r,p}=cyl(R,L,t,72,20,true);let b=1e9,bn;const D=E*t**3/(12*(1-nu*nu)),lam=Math.PI*R/L;for(let n=2;n<14;n++){const q=n*n+lam*lam,pc=(D/R**3*q*q+E*t/R*lam**4/(q*q))/(n*n-1+.0*lam*lam);if(pc<b){b=pc;bn=n}}chk(`簡支圓筒 側壓挫曲(Donnell/Mises, n=${bn})`,r.lambda[0]*p,b,.08)}}
+{ // 門只靠密封面壓住:開口方盒 + 可滑動的簡支門,對照 CalculiX S6 薄殼(bench/accuracy/ref_door.py,h=28)
+  const{openBox}=await import('../bench/accuracy/openbox.mjs'),{buildShell}=await import('../web/js/remesh.js'),{doorLoad}=await import('../web/js/fem.js');const{skin,design}=openBox(),m=buildShell(skin,design,28),p=.101325,reg=m.regions.findIndex(r=>r.cover),f=new Float64Array(2*m.P.length);
+  doorLoad(m,reg,p,f);const F=[0,0,0],M=[0,0,0];for(let v=0;v<m.P.length/3;v++){const a=f.subarray(6*v,6*v+3),x=m.P.subarray(3*v,3*v+3);for(let k=0;k<3;k++){F[k]+=a[k];M[k]+=x[(k+1)%3]*a[(k+2)%3]-x[(k+2)%3]*a[(k+1)%3]}}
+  chk('門板壓力移到開口邊 合力',F[1],p*520*520,1e-6);chk('門板壓力移到開口邊 合力矩(歸一)',1+Math.hypot(...M)/(p*520**3),1,1e-6);
+  const r=solveShell(m,mat,p,{buckling:false}),at=(x,k)=>{let b=1e9,o;for(let e=0;e<m.R.length;e++)if(m.regions[m.R[e]].type==='wall')for(let j=0;j<3;j++){const v=m.T[3*e+j],d=Math.hypot(m.P[3*v]-x[0],m.P[3*v+1]-x[1],m.P[3*v+2]-x[2]);if(d<b){b=d;o=k?Math.max(r.sOut[3*e+j],r.sIn[3*e+j]):r.U[3*v]}}return o};
+  chk('密封門方盒 開口邊內縮',at([-260,0,0])-at([260,0,0]),.3165,.03);chk('密封門方盒 側壁中央應力',at([260,255,0],1),11.84,.04);chk('密封門方盒 背板中央應力',at([0,510,0],1),9.81,.04)}
+{ // 外環肋方盒(內 600、板 8、肋 50×8):對照 CalculiX 實體 C3D20(bench/accuracy/REPORT.md)。應力取離交線一個板厚處與焊趾處
+  const{loadF}=await import('../tools/dev/lib.mjs'),{extractSkin}=await import('../web/js/geometry.js'),{buildShell}=await import('../web/js/remesh.js'),{summarize}=await import('../web/js/rules.js');
+  const s=extractSkin(await loadF(new URL('../bench/accuracy/models/C_ribbox.step',import.meta.url).pathname),null),D={mat:'sus304',faces:s.faces.map(()=>({t:8})),ports:[],extra:[],ribs:[0,1,2].map(axis=>({id:axis,axis,pos:[-100,100],h:50,t:8,type:'flat',faces:s.faces.filter(f=>Math.abs(f.n[axis])<.3).map(f=>f.id)}))},g=h=>{const m=buildShell(s,D,h),r=solveShell(m,mat,.101325);return{u:summarize(m,r,s,D),m,r}};
+  const A=g(44),B=g(31);chk('肋盒 變形(對照 S6 薄殼)',B.u.u.v,.1545,.03);chk('肋盒 板應力 離交線 1t(對照實體)',B.u.main.v,45,.12);chk('肋盒 焊趾應力(對照實體)',B.u.joint.v,68,.08);chk('肋盒 肋外緣應力(對照實體)',B.u.rib.v,34.1,.05);chk('肋盒 肋局部挫曲(對照 S6)',B.u.lambda,203,.08);
+  chk('肋盒 快速/標準網格 板應力一致',A.u.main.v,B.u.main.v,.1);const W=x=>Math.max(...x.r.welds.filter(w=>w.kind==='rib').flatMap(w=>w.nodes.map((_,i)=>Math.abs(w.Q[4*i]))));chk('肋盒 快速/標準網格 肋焊道線力一致',W(A),W(B),.1);
+  const al=()=>{const D2={...D,mat:'a6061',weld:{seam:{type:'full',eff:1},nozzle:{type:'none'},rib:{type:'fillet2',leg:5,eff:1},over:{}}};return summarize(B.m,B.r,s,D2)},hz=al().haz.v,hk=hz>B.u.main.v*.8&&hz<=B.u.joint.v+1e-6;if(!hk)fail++;console.log(`${hk?'PASS':'FAIL'}  6061 焊道旁應力有取到:${hz.toFixed(1)} MPa`);
+  let tip=0;for(let e=0;e<B.m.R.length;e++)for(let j=0;j<3;j++){const v=B.m.T[3*e+j],q=[0,1,2].map(k=>Math.abs(B.m.P[3*v+k])).sort((a,b)=>b-a);if(q[0]>357&&q[1]>357)tip=Math.max(tip,B.r.sOut[3*e+j])}const ok=tip<8;if(!ok)fail++;console.log(`${ok?'PASS':'FAIL'}  肋環外角尖端不受力:${tip.toFixed(1)} MPa(實體約 2)`)}
+{ // 焊道:手算值與型式排序
+  const{weldEval,MATERIALS}=await import('../web/js/rules.js'),M=MATERIALS.sus304,S=205/1.5,u=(Q,cfg,t=10,x={})=>weldEval({nodes:[0],Q,...x},{leg:5,eff:1,ratio:.5,...cfg},t,M).max,a=.707*5;
+  chk('全滲透 純膜 N/t = S',u([10*S,0,0,0],{type:'full'}),1,1e-3);chk('全滲透 純彎 6M/t² = 1.5S',u([0,0,0,1.5*S*100/6],{type:'full'}),1,1e-3);chk('雙面角焊 0.55S×焊腳面積',u([.55*S*10,0,0,0],{type:'fillet2'}),1,1e-3);
+  chk('單面角焊 彎矩 6M/a²',u([0,0,0,300],{type:'fillet1'}),6*300/a**2/(.55/.707*S),1e-3);chk('單面角焊 偏心 N',u([50,0,0,0],{type:'fillet1'}),(50/a+6*50*(5+5/3)/a**2)/(.55/.707*S),1e-3);
+  chk('接管根部 二次彎矩(板端 3S)',u([0,0,0,3*S*100/6],{type:'full'},10,{sec:true}),1,1e-3);
+  let bad=0,seed=1;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;for(let i=0;i<4000;i++){const Q=[rnd()*800,rnd()*200,rnd()*400,rnd()*3000],t=2+rnd()*18,x={sec:rnd()<.3},L=['full','fillet2','stitch'].map(type=>u(Q,{type},t,x));if(L[0]>L[1]+1e-6||L[1]>L[2]+1e-6||L[1]>u(Q,{type:'fillet1'},t,x)+1e-6)bad++}
+  if(bad)fail++;console.log(`${bad?'FAIL':'PASS'}  焊道型式排序(全滲透 ≤ 雙面角焊 ≤ 間斷/單面):違反 ${bad}/4000`)}
+{ // 蓋板變形(Navier 級數)、密封直徑、流導、黏滯流平均壓力
+  const{coverEval,sealD,molC,pumpdown,PANES}=await import('../web/js/rules.js'),series=k=>{let w=0;for(let i=1;i<120;i+=2)for(let j=1;j<120;j+=2)w+=16*12*.91/(Math.PI**6*i*j*((i/k)**2+j*j)**2)*(((i+j)/2-1)%2?-1:1);return w};
+  for(const k of[1,1.5,2,3,5])chk(`矩形蓋板變形 長寬比 ${k}`,coverEval({round:false,a:k*1000,b:1000},{type:'blank',t:10},.1,{E:2e5,nu:.3,Sy:205}).d,series(k)*.1*1e12/(2e5*1e3),.01);
+  chk('ISO-F160 盲板支承直徑(密封圈約 171)',sealD({round:true,d:150},{fl:'F160'}),171,.04);chk('未知法蘭用開口直徑',sealD({round:true,d:150},{fl:''}),150,0);chk('石英容許應力 1000 psi',PANES.quartz.allow,6.895,.01);
+  for(const[x,W]of[[.1,.9092],[1,.5136],[5,.191],[50,.02529]])chk(`圓管分子流流導 L/D=${x}(Clausing)`,molC(100,100*x),11.6*Math.PI*25*W,.01);
+  chk('細長管抽氣(scipy,平均壓力)',pumpdown({V:200,A:2.5},{S1:100,ult1:1,hv:false,dPort:40,lPort:60,legs:[{d:40,L:2000}],leak:1e-5,q:2e-5,target:5}).tTarget,103.34,.03)}
 { // 抽氣:定速、無出氣 → 指數下降
   const{pumpdown}=await import('../web/js/rules.js');const r=pumpdown({V:100,A:0},{S1:36,ult1:0,hv:false,dPort:1e4,lPort:1,dPipe:1e4,lPipe:0,leak:0,q:0,target:100},101325);chk('抽氣時間 (V/S)ln(P0/P1)',r.tTarget,100/10*Math.log(1013.25),.03)}
 { // 開窗孔的門板:同心圓孔有閉合解(簡支外緣、孔邊承受視窗反力);方孔以 CalculiX S6 薄板(t=4,b=500)為獨立對照

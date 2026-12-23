@@ -32,7 +32,7 @@ export function buildShell(skin,design,h,log=()=>{}){
   const nF=skin.faces.length,regions=skin.faces.map((f,i)=>({type:'wall',face:i,t:design.faces[i].t}));
   const P=skin.P.slice(),T=skin.T.slice(),F=skin.F.slice();
   // 1. 封蓋開口(管端盲板 / 視窗 / 泵浦介面)
-  skin.openings.forEach((o,i)=>{const c=P.length/3,f=regions.length;P.push(...o.c);const L=o.verts;for(let k=0;k<L.length;k++){T.push(L[(k+1)%L.length],L[k],c);F.push(f)}regions.push({type:'cap',port:i,t:design.ports[i].t})});
+  skin.openings.forEach((o,i)=>{const c=P.length/3,f=regions.length;P.push(...o.c);const L=o.verts;for(let k=0;k<L.length;k++){T.push(L[(k+1)%L.length],L[k],c);F.push(f)}regions.push({type:'cap',port:i,t:design.ports[i].t,...(o.cover?{cover:true}:{})})});
   const m=new Mesh(P,T,F);
   const mark=()=>{const e=new Map();for(let t=0;t<m.F.length;t++)if(m.F[t]>=0)for(let j=0;j<3;j++){const k=ekey(m.T[3*t+j],m.T[3*t+(j+1)%3]);if(!e.has(k))e.set(k,[]);e.get(k).push(t)}return e};
   for(const[k,ts]of mark()){const fs=[...new Set(ts.map(t=>m.F[t]))].sort((a,b)=>a-b);if(fs.length>1)m.feat.set(k,'b'+fs.join('_'));else if(ts.length===1)m.feat.set(k,'o')}
@@ -53,6 +53,10 @@ export function buildShell(skin,design,h,log=()=>{}){
   // 4. 尺寸場
   const hf=regions.map((r,i)=>{let s=h;if(r.type==='wall'){const f=skin.faces[i];if(f.R)s=Math.min(s,f.R*.55);if(f.tube)s=Math.min(s,1.1*Math.sqrt(f.R*r.t));if(!f.main&&!f.tube)s=Math.min(s,Math.sqrt(f.area)*.6)}else{const o=skin.openings[r.port];s=Math.min(s,o.b*.3)}return Math.max(s,h*.28)});
   const src=(design.extra||[]).map(e=>({c:e.c,r:e.d/2,s:Math.max(h*.28,Math.min(h,e.d*.25))})).concat(design.fine||[]);
+  // 肋線碰到板轉角或接管根部的點是應力集中處:局部加密到約一個板厚,各種網格精度在這裡的解析度才會接近
+  if(ribLines.length){const at=new Map(),bend=k=>{const[a,b]=split2(k),ts=m.et(a,b).filter(t=>regions[m.F[t]].type==='wall');return ts.length===2&&dot(norm(m.n(ts[0])),norm(m.n(ts[1])))<.906};
+    for(const[k,id]of m.feat)if(id[0]==='r'||(id[0]==='b'&&bend(k)))for(const v of split2(k)){const x=at.get(v)||{};x[id[0]]=1;at.set(v,x)}
+    for(const[v,x]of at)if(x.r&&x.b)src.push({c:m.pt(v),r:0,s:Math.max(h*.28,Math.min(h,...m.vt[v].map(t=>regions[m.F[t]].t)))})}
   const maxEl=26000;let H;
   const sizeField=()=>{const n=m.P.length/3;H=new Float64Array(n).fill(h);for(let v=0;v<n;v++){let s=h;for(const t of m.vt[v])s=Math.min(s,hf[m.F[t]]);if(src.length){const p=m.pt(v);for(const q of src)s=Math.min(s,q.s+.3*Math.max(0,Math.abs(len(sub(p,q.c))-q.r)-q.s))}H[v]=s}
     for(let it=0;it<8;it++){let ch=0;for(let t=0;t<m.F.length;t++)if(m.F[t]>=0)for(let j=0;j<3;j++){const a=m.T[3*t+j],b=m.T[3*t+(j+1)%3],l=m.d(a,b),x=H[a]+.35*l,y=H[b]+.35*l;if(H[b]>x*1.001){H[b]=x;ch=1}if(H[a]>y*1.001){H[a]=y;ch=1}}if(!ch)break}};
@@ -130,17 +134,24 @@ export function buildShell(skin,design,h,log=()=>{}){
   design.ports.forEach((p,i)=>{const o=skin.openings[i];if(!o.hole||p.nz||p.type==='off')return;const cap=regions.findIndex(r=>r.type==='cap'&&r.port===i),L=[];let face=-1;for(const[id,E]of lines)if(id[0]==='b'){const f=id.slice(1).split('_').map(Number);if(f.includes(cap)){L.push(...E);face=f.find(x=>x!==cap)}}if(!L.length)return;
     const gap=(o.hole-o.d)/2,tw=gap>.4?gap:p.tw||flange(p.fl)?.tw||2;tubes.push({key:'h'+i,kind:'nozzle',port:i,edges:L,face,t:tw,tube:{c:o.c,a:gap>.4?o.hole/2:o.d/2+tw,tw,guess:!(gap>.4)}})});
   // 8. 肋材擠出(與壁面共節點的 T 接頭)
-  const ribs=[],nodeAt=new Map();
+  const ribs=[],nodeAt=new Map(),eFace=new Map();for(let t=0;t<q.R.length;t++)if(regions[q.R[t]].type==='wall')for(let j=0;j<3;j++){const k=ekey(q.T[3*t+j],q.T[3*t+(j+1)%3]);eFace.has(k)?eFace.get(k).push(q.R[t]):eFace.set(k,[q.R[t]])}
   ribLines.forEach((rl,li)=>{const L=lines.get('r'+li);if(!L)return;const r=rl.rib,fs=new Set(r.faces),reg=regions.length;regions.push({type:'rib',rib:r.id,line:li,t:r.t});const axis=[0,0,0];axis[r.axis]=1;
     let fl=-1;if(r.type!=='flat'){fl=regions.length;regions.push({type:'rib',rib:r.id,line:li,t:r.ft||r.t,flange:true})}
-    const Hh=r.h,nl=Math.max(2,Math.round(Hh/Math.max(h*.8,1))),dirs=new Map();
-    const dir=v=>{if(!dirs.has(v)){let d=lsq(vn[v].filter(x=>fs.has(x[2])),()=>1);d=sub(d,mul(axis,dot(d,axis)));const l=len(d);dirs.set(v,l>.3?d:norm(d))}return dirs.get(v)};
-    const root=v=>{const f=vn[v].find(x=>fs.has(x[2]));return regions[f[2]].t/2};
-    const node=(v,k)=>{if(k===0)return v;const key=v+':'+k+':'+nl+':'+Hh+':'+dir(v).map(x=>Math.round(x*20));let n=nodeAt.get(key);if(n===undefined){n=q.P.length/3;const z=(root(v)+Hh)*k/nl;q.P.push(...add(get(q.P,v),mul(dir(v),z)));nodeAt.set(key,n)}return n};
-    const side=(v,s)=>{const key=v+':'+li+':f'+s;let n=nodeAt.get(key);if(n===undefined){n=q.P.length/3;q.P.push(...add(get(q.P,node(v,nl)),mul(axis,s)));nodeAt.set(key,n)}return n};
-    const e0=q.R.length;for(let[a,b]of L){if(dot(cross(sub(get(q.P,b),get(q.P,a)),dir(a)),axis)<0)[a,b]=[b,a]; // 統一肋面方向
-      for(let k=0;k<nl;k++){const A=node(a,k),B=node(b,k),C=node(b,k+1),D=node(a,k+1);if(k%2){q.T.push(A,B,C,A,C,D)}else q.T.push(A,B,D,B,C,D);q.R.push(reg,reg)}
-      if(fl>=0){const w=r.fw||r.h*.6,S=r.type==='T'?[-w/2,0,w/2]:[0,w/2,w];for(let i=0;i<2;i++){const g=(v,s)=>s===0?node(v,nl):side(v,s),A=g(a,S[i]),B=g(b,S[i]),C=g(b,S[i+1]),D=g(a,S[i+1]);q.T.push(A,B,C,A,C,D);q.R.push(fl,fl)}}}
+    const Hh=r.h,nl=Math.max(4,Math.round(Hh/Math.max(h*.8,1))),dirs=new Map();
+    // 外轉角:兩面的肋各自垂直伸到轉角,中間另外補一塊四邊形,不再用斜接的長條扇形
+    const cor=new Map(),nf=(v,f)=>{let d=[0,0,0];for(const x of vn[v])if(x[2]===f)d=add(d,mul(x[0],x[1]));d=norm(d);return norm(sub(d,mul(axis,dot(d,axis))))},E=L.map(([a,b])=>{const c=[...new Set(vn[a].map(x=>x[2]))].filter(f=>fs.has(f)&&vn[b].some(x=>x[2]===f));return[a,b,c.length>1?eFace.get(ekey(a,b))?.find(f=>fs.has(f))??c[0]:c[0]]});
+    {const inc=new Map();for(const[a,b,f]of E)for(const[v,w]of[[a,b],[b,a]]){if(!inc.has(v))inc.set(v,[]);inc.get(v).push([f,w])}
+      for(const[v,I]of inc){if(I.length!==2||I[0][0]===I[1][0])continue;const n1=nf(v,I[0][0]),n2=nf(v,I[1][0]),c=dot(n1,n2),u=(w,n)=>dot(sub(get(q.P,w),get(q.P,v)),n);if(c<.71&&c>-.71&&u(I[0][1],n2)<0&&u(I[1][1],n1)<0)cor.set(v,{f:[I[0][0],I[1][0]],n:[n1,n2]})}}
+    const dir=(v,f)=>{const c=cor.get(v);if(c)return c.n[c.f.indexOf(f)];if(!dirs.has(v)){let d=lsq(vn[v].filter(x=>fs.has(x[2])),()=>1);d=sub(d,mul(axis,dot(d,axis)));const l=len(d);dirs.set(v,l>.3?d:norm(d))}return dirs.get(v)};
+    const root=(v,f)=>regions[cor.has(v)?f:vn[v].find(x=>fs.has(x[2]))[2]].t/2;
+    const node=(v,k,f)=>{if(k===0)return v;const d=dir(v,f),key=v+':'+k+':'+nl+':'+Hh+':'+d.map(x=>Math.round(x*20));let n=nodeAt.get(key);if(n===undefined){n=q.P.length/3;q.P.push(...add(get(q.P,v),mul(d,(root(v,f)+Hh)*k/nl)));nodeAt.set(key,n)}return n};
+    const side=(n0,s)=>{if(s===0)return n0;const key='f'+li+':'+n0+':'+s;let n=nodeAt.get(key);if(n===undefined){n=q.P.length/3;q.P.push(...add(get(q.P,n0),mul(axis,s)));nodeAt.set(key,n)}return n};
+    const quad=(A,B,C,D,k,g)=>{if(k%2)q.T.push(A,B,C,A,C,D);else q.T.push(A,B,D,B,C,D);q.R.push(g,g)},w=r.fw||r.h*.6,S=r.type==='T'?[-w/2,0,w/2]:[0,w/2,w],plate=(a,b)=>{if(fl>=0)for(let i=0;i<2;i++)quad(side(a,S[i]),side(b,S[i]),side(b,S[i+1]),side(a,S[i+1]),1,fl)};
+    const e0=q.R.length;for(let[a,b,f]of E){if(dot(cross(sub(get(q.P,b),get(q.P,a)),dir(a,f)),axis)<0)[a,b]=[b,a]; // 統一肋面方向
+      for(let k=0;k<nl;k++)quad(node(a,k,f),node(b,k,f),node(b,k+1,f),node(a,k+1,f),k,reg);plate(node(a,nl,f),node(b,nl,f))}
+    for(const[v,o]of cor){const flip=dot(cross(o.n[0],o.n[1]),axis)<0,[n1,n2]=flip?[o.n[1],o.n[0]]:o.n,[f1,f2]=flip?[o.f[1],o.f[0]]:o.f,z1=root(v,f1)+Hh,z2=root(v,f2)+Hh,c=dot(n1,n2),al=(z1-c*z2)/(1-c*c),be=(z2-c*z1)/(1-c*c),G=new Map(),p0=get(q.P,v);
+      const g=(i,j)=>{if(!j)return node(v,i,f1);if(!i)return node(v,j,f2);const k=i*(nl+1)+j;let n=G.get(k);if(n===undefined){const s=i/nl,t=j/nl;n=q.P.length/3;q.P.push(...add(p0,add(mul(n1,s*(1-t)*z1+s*t*al),mul(n2,t*(1-s)*z2+s*t*be))));G.set(k,n)}return n};
+      for(let i=0;i<nl;i++)for(let j=0;j<nl;j++)quad(g(i,j),g(i+1,j),g(i+1,j+1),g(i,j+1),i+j,reg);for(let j=0;j<nl;j++){plate(g(nl,j),g(nl,j+1));plate(g(j+1,nl),g(j,nl))}}
     ribs.push({line:li,rib:r.id,e0,e1:q.R.length,edges:L})});
   // 9. 焊道線：肋根部 + 面與面夾角 > 25° 的接縫
   const welds=tubes;for(const r of ribs)welds.push({key:`rib${r.rib}#${ribLines[r.line].i}`,kind:'rib',rib:r.rib,edges:r.edges,elems:[r.e0,r.e1]});

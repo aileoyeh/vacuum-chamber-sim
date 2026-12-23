@@ -56,3 +56,66 @@ C 28.6/38.9/43.3; S06 37.0/43.7/49.9; S02 38.6/40.5/38.0; user 145/139/165 (its 
 | user | 364 -> 381 | 201 -> 224 | 1.527 -> 1.703 |
 `sens.mjs`/`sens.txt` (soft cap) is superseded: a soft cap still puts a clamped-edge moment on the wall.
 * One-piece ring ribs: C and C1 return ribs=[] and warnings=[].
+
+# Round 2 (branch accuracy)
+Solver output of the references is not in git: `ref_*.py` rebuild it into `ccx/` (or $CCXDIR). Before = commit a231fa9, after = this branch; `table.mjs` + `compare.mjs` make the tables, inputs are app-like defaults, not the exact UI defaults (ports are blanks, no flange assigned).
+
+## What changed
+* Doors (`fem.js:doorLoad`): stiffness x1e-6, pressure moved to the opening edge. Reference `ref_door.py` (separate S6 door, normal coupling only): edge closing .3165 vs .3140 mm, wall centre 11.84 vs 11.96, back 9.81 vs 9.88 MPa. Flange thickening round the opening is not modelled, so this errs on the flexible side.
+* `summarize`: main/rib at (other plate)/2 + (own t)/2 from the junction = 1t for equal plates; joint at the weld toe = (other plate)/2; raw nodal peak only in the hint text.
+* `weldEval`: plate-end check for every type. Line force averaged over max(50 mm, 2t). On the ribbed box the solid gives about 160 N/mm over the 25 mm next to the corner (`Chex_22_3`, trapezoid by hand), the app 164-168.
+* `remesh.js`: refinement at rib/corner points, 4+ layers, quadrilateral corner patch.
+
+## Does the new stress hide an overstress?
+Elastic-perfectly plastic solids, Sy 205, small displacement (`ref_limit.py`, coarse 1-layer mesh). The pressure the new criterion permits was compared with the highest pressure carried:
+| case | permitted by main <= Sy/1.5 (and joint <= Sy) | carried in the plastic run without collapse | margin |
+|---|---|---|---|
+| ribbed box | .29 MPa | .90 | > 3 |
+| ring box C1 | .11 MPa | .40 | > 3.5 |
+| plain box 500 t12 | about .32 MPa (estimated from the round 1 value at 1t) | .90 | > 2.8 |
+Limits: three box geometries, static, one coarse mesh each; not fatigue, not buckling, not brittle or heat-softened material.
+
+## fast
+| file | main | rib | joint(t/2) | raw peak | nozzle | defl | lambda | weld | fails |
+|---|---|---|---|---|---|---|---|---|---|
+| W/S02_cube600_front_door | 51.1→40.1 | 36.5→39.3 | 48.7 | 58.7 | 40.1→40.2 | 0.167→0.170 | 204→194 | 0.40→0.55 rib1#1 | - → - |
+| W/S06_vertical_carrier_inline | 46.1→47.2 | 43.4→50.0 | 55.9 | 70.3 | 14.2→14.7 | 0.425→0.422 | 91→81 | 0.81→1.46 rib0#1 | - → weld |
+| ten/04_cylinder_flat_lid_D400 | 19.1→16.7 | 0.0→0.0 | 18.1 | 19.1 | 27.3→27.3 | 0.041→0.041 | 122→122 | 0.12→0.22 seam0_6 | - → - |
+| user | 426.9→305.5 | 241.6→280.6 | 342.6 | 400.5 | 0.0→0.0 | 1.505→1.648 | 52→41 | 3.03→2.40 rib2#1 | yield,defl,weld → yield,joint,defl,weld,win |
+| ribbox | 39.5→51.0 | 32.7→34.0 | 64.7 | 78.3 | 0.0→0.0 | 0.133→0.153 | 250→208 | 0.38→0.56 rib0#0 | - → - |
+
+## std
+| file | main | rib | joint(t/2) | raw peak | nozzle | defl | lambda | weld | fails |
+|---|---|---|---|---|---|---|---|---|---|
+| W/S01_cube400_front_door | 34.2→23.2 | 24.8→25.5 | 27.5 | 34.0 | 39.9→39.9 | 0.096→0.097 | 317→313 | 0.22→0.33 seam6_8 | - → - |
+| W/S02_cube600_front_door | 60.3→37.8 | 36.3→39.4 | 46.0 | 54.2 | 41.3→41.6 | 0.173→0.175 | 205→195 | 0.46→0.54 rib1#1 | - → - |
+| W/S03_loadlock_slit336 | 35.4→23.9 | 27.3→24.0 | 24.8 | 30.5 | 17.1→17.2 | 0.074→0.076 | 319→308 | 0.27→0.26 rib1#0 | - → - |
+| W/S04_pass_through_double_door | 59.0→38.2 | 30.1→28.5 | 50.0 | 66.3 | 12.9→13.2 | 0.106→0.122 | 298→267 | 0.54→0.67 rib1#1 | - → - |
+| W/S05_inline_process_module | 75.5→58.3 | 63.2→65.4 | 69.1 | 80.2 | 35.3→35.4 | 0.356→0.361 | 94→91 | 0.66→0.81 rib0#1 | - → - |
+| W/S06_vertical_carrier_inline | 63.7→53.0 | 50.4→50.7 | 66.2 | 79.5 | 14.3→14.7 | 0.411→0.425 | 86→81 | 0.92→1.47 rib0#1 | - → weld |
+| W/S07_long_buffer_2000 | 71.4→58.5 | 55.7→60.4 | 71.5 | 84.5 | 30.2→30.4 | 0.279→0.285 | 107→100 | 0.61→0.91 rib2#1 | - → - |
+| W/S08_cassette_elevator | 84.7→55.3 | 38.1→37.0 | 68.9 | 81.5 | 26.6→27.0 | 0.106→0.108 | 222→208 | 0.45→0.48 rib2#0 | - → - |
+| W/S09_vacuum_oven_shelf_800 | 47.7→35.3 | 27.2→29.5 | 40.9 | 48.6 | 9.6→9.7 | 0.131→0.135 | 232→221 | 0.47→0.71 rib1#2 | - → - |
+| W/S10_square_transfer_4side | 55.1→33.8 | 60.3→57.3 | 58.0 | 67.1 | 17.0→20.3 | 0.397→0.409 | 104→100 | 0.62→1.06 rib1#0 | - → weld |
+| ten/01_billet_box_300 | 3.1→2.2 | 0.0→0.0 | 2.2 | 3.1 | 0.0→0.0 | 0.002→0.002 | 29725→29725 | 0.02→0.02 seam5_9 | - → - |
+| ten/02_billet_process_300mm | 3.2→2.9 | 0.0→0.0 | 2.9 | 3.2 | 0.3→0.3 | 0.007→0.007 | 2499→2499 | 0.02→0.02 seam0_4 | - → - |
+| ten/03_billet_CF100_cube | 0.0→0.0 | 0.0→0.0 | 0.0 | 0.0 | 0.2→0.2 | 0.000→0.000 | 15228→15228 | 0.00→0.00 seam0_1 | - → - |
+| ten/04_cylinder_flat_lid_D400 | 17.8→14.4 | 0.0→0.0 | 16.7 | 17.8 | 25.5→25.5 | 0.041→0.041 | 121→121 | 0.12→0.21 seam0_6 | - → - |
+| ten/05_cylinder_dished_heads_D600 | 24.3→21.1 | 0.0→0.0 | 22.7 | 24.3 | 33.1→33.1 | 0.049→0.049 | 46→46 | 0.06→0.30 seam0_3 | - → - |
+| ten/06_loadlock_300mm | 6.7→6.0 | 0.0→0.0 | 6.7 | 6.7 | 0.0→0.0 | 0.012→0.012 | 4322→4322 | 0.11→0.04 seam21_27 | - → - |
+| ten/07_hex_transfer_module | 9.9→8.4 | 0.0→0.0 | 8.4 | 9.9 | 0.0→0.0 | 0.062→0.062 | 2483→2483 | 0.06→0.06 seam0_4 | - → - |
+| ten/08_inline_carrier_chamber | 33.0→21.1 | 40.3→43.4 | 43.4 | 43.4 | 25.9→26.0 | 0.222→0.223 | 324→324 | 0.38→0.43 rib2#1 | - → - |
+| ten/09_box_front_door_500 | 22.6→29.0 | 0.0→0.0 | 29.0 | 29.0 | 35.8→39.9 | 0.089→0.154 | 464→197 | 0.14→0.19 seam11_12 | - → - |
+| ten/10_spherical_UHV_D400 | 11.0→9.5 | 0.0→0.0 | 10.5 | 11.0 | 17.9→17.9 | 0.008→0.008 | 186→186 | 0.03→0.14 seam2_26 | - → - |
+| user | 364.2→306.9 | 236.2→289.9 | 337.8 | 384.1 | 0.0→0.0 | 1.527→1.674 | 50→39 | 3.55→2.56 rib2#1 | yield,defl,weld → yield,joint,defl,weld,win |
+| ribbox | 58.0→48.3 | 34.3→34.7 | 67.0 | 90.6 | 0.0→0.0 | 0.143→0.155 | 241→212 | 0.49→0.56 rib0#0 | - → - |
+
+## fine
+| file | main | rib | joint(t/2) | raw peak | nozzle | defl | lambda | weld | fails |
+|---|---|---|---|---|---|---|---|---|---|
+| W/S02_cube600_front_door | 54.0→36.7 | 38.4→39.5 | 44.4 | 60.2 | 39.9→40.0 | 0.177→0.178 | 197→195 | 0.52→0.58 rib1#1 | - → - |
+| W/S06_vertical_carrier_inline | 80.8→51.7 | 58.1→50.2 | 65.5 | 84.7 | 15.0→14.9 | 0.428→0.444 | 82→80 | 1.21→1.47 rib0#1 | weld → weld |
+| ten/04_cylinder_flat_lid_D400 | 17.3→14.5 | 0.0→0.0 | 16.4 | 17.3 | 24.7→24.7 | 0.041→0.041 | 121→121 | 0.13→0.20 seam0_6 | - → - |
+| user | 380.8→308.8 | 248.0→308.4 | 345.2 | 387.8 | 0.0→0.0 | 1.627→1.684 | 47→39 | 3.67→2.67 rib2#1 | yield,defl,weld → yield,joint,defl,weld,win |
+| ribbox | 66.4→46.8 | 40.1→34.9 | 68.6 | 100.1 | 0.0→0.0 | 0.145→0.156 | 230→212 | 0.56→0.57 rib0#0 | - → - |
+

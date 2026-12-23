@@ -1,7 +1,7 @@
 # second, structured reference for axis-aligned cases: graded C3D20 hexes in an octant. python3 ref_hex.py A|C|C1 <h_plate> <layers> [c3d20r]
 import numpy as np,subprocess,os,sys,json,time
 case,h,nl=sys.argv[1],float(sys.argv[2]),int(sys.argv[3]); ty='C3D20R' if len(sys.argv)>4 else 'C3D20'
-W='/home/user/vacuum-chamber-sim/bench/accuracy/ccx'; E0,NU,P=193000.,.29,.101325; name=f'{case}hex_{h:g}_{nl}'
+W=os.environ.get('CCXDIR') or os.path.join(os.path.dirname(os.path.abspath(__file__)),'ccx'); E0,NU,P=193000.,.29,.101325; name=f'{case}hex_{h:g}_{nl}'
 def seg(a,b,h0,h1):  # graded points a..b, end sizes h0,h1
     n=max(1,int(np.ceil(2*(b-a)/(h0+h1)))); r=(h1/h0)**(1/max(1,n-1)); w=r**np.arange(n); return list(a+(b-a)*np.cumsum(w)/w.sum())
 def line(br,hs,hf):  # breakpoints, small size at breakpoints flagged 1
