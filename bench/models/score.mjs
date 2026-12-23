@@ -19,6 +19,8 @@ async function run(root,id){
   // openings
   const left=s.openings.map((o,i)=>({o,i})),miss=[],cov=[];for(const k of K.openings){const j=left.findIndex(({o})=>k.round?o.round&&near(o.d,k.d,.03):!o.round&&near(o.a,k.a,.03,2)&&near(o.b,k.b,.03,2)||k.equiv_d&&near(o.d,k.equiv_d,.03));if(j<0){miss.push(k.use+' '+(k.round?'Ø'+k.d.toFixed(0):k.a.toFixed(0)+'x'+k.b.toFixed(0)));continue}
     const o=left.splice(j,1)[0].o;if(k.cover?!near(o.cover,k.cover,.1,.5):!!o.cover)cov.push(k.use+` cover ${o.cover??'none'}≠${k.cover??'none'}`)}
+  // blank plates of a bolted box may equally be listed as covers
+  for(const k of K.openings_optional||[]){const j=left.findIndex(({o})=>near(o.a,k.a,.05,2)&&near(o.b,k.b,.05,2)&&o.cover);if(j>=0)left.splice(j,1)}
   const show=o=>(o.round?'Ø'+o.d.toFixed(0):o.a.toFixed(0)+'x'+o.b.toFixed(0))+(o.cover?' cover'+o.cover:'');out.openings={key:K.openings.length,got:s.openings.length,missing:miss,extra:left.map(q=>show(q.o)),cover_wrong:cov,ok:!miss.length&&!left.length&&!cov.length};
   // thickness of main plates
   const th=K.thickness.map(k=>{const c=s.faces.filter(f=>f.main&&(k.normal?f.planar&&dot(f.n,k.normal)>.999:!f.planar&&!f.tube&&near(f.R,k.curved,.03))).sort((a,b)=>b.area-a.area);const hit=c.find(f=>near(f.t0,k.t,.03,.15));return{face:k.face,key:k.t,got:c[0]?.t0??null,ok:k.internal?!!hit:near(c[0]?.t0,k.t,.03,.15)}});out.thickness={n:th.filter(x=>x.ok).length,of:th.length,wrong:th.filter(x=>!x.ok),ok:th.every(x=>x.ok)};

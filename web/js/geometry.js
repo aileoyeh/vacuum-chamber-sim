@@ -1,5 +1,5 @@
 import{doorFactors}from'./door.js';
-import{unite,tidy,innards,findRibs,fitTubes,boltHoles,boltPairs,patterns}from'./assembly.js';
+import{unite,tidy,innards,findRibs,fitTubes,doubts,boltHoles,boltPairs,patterns}from'./assembly.js';
 // 幾何處理:BVH、由 STEP 實體抽出「真空側內壁」、開口偵測、厚度量測
 export const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],mul=(a,s)=>[a[0]*s,a[1]*s,a[2]*s];
 export const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],len=a=>hyp(a[0],a[1],a[2]);
@@ -178,12 +178,12 @@ export function extractSkin(meshes,M,Ro={}){
     const eq=Math.max(...r)-Math.min(...r)<0.04*rm&&A>2.6*rm*rm;let u=norm(sub(pts[1],pts[0])),w=cross(n,u);
     // 矩形門用最長邊方向估長寬
     let bl=0;pts.forEach((p,i)=>{const e=sub(pts[(i+1)%pts.length],p),l=len(e);if(l>bl){bl=l;u=norm(e);w=cross(n,u)}});const round=eq&&bl<.62*rm;const ex=d=>{const x=pts.map(p=>dot(p,d));return Math.max(...x)-Math.min(...x)};
-    const s=[ex(u),ex(w)].sort((x,y)=>y-x),ua=ex(u)>=ex(w)?u:w;let cover=null,win;const wt=faces.reduce((b,f)=>f.planar&&dot(f.n,n)>.99&&Math.abs(dot(sub(f.c,c),n))<1?f.t0||0:b,0);
-    if(asm){const q=asm.covers.filter(x=>dot(x.n,n)>.98&&!x.on&&-dot(c,n)-x.at<=wt+4&&[0,1,2].every(k=>Math.abs(n[k])>.9||(c[k]>=x.lo[k]-1&&c[k]<=x.hi[k]+1))).sort((x,y)=>y.at-x.at)[0];if(q){cover=q.t;win=q.win&&{...q.win,n:q.nwin};if(win){const m=pts.map(p=>[dot(p,ua),dot(p,cross(n,ua))]),mid=k=>(Math.min(...m.map(x=>x[k]))+Math.max(...m.map(x=>x[k])))/2,c0=round?[dot(c,ua),dot(c,cross(n,ua))]:[mid(0),mid(1)];
+    const ex3=k=>[Math.max(...pts.map(p=>p[k]))-Math.min(...pts.map(p=>p[k]))];const s=[ex(u),ex(w)].sort((x,y)=>y-x),ua=ex(u)>=ex(w)?u:w;let cover=null,win,gap;const wt=faces.reduce((b,f)=>f.planar&&dot(f.n,n)>.99&&Math.abs(dot(sub(f.c,c),n))<1?f.t0||0:b,0);
+    if(asm){const q=asm.covers.filter(x=>dot(x.n,n)>.98&&!x.on&&(-dot(c,n)-x.at<=wt+4||(-dot(c,n)-x.at<=x.depth+4&&[0,1,2].every(k=>Math.abs(n[k])>.9||solids[x.solid].box.size[k]<=2.2*Math.max(...ex3(k))+60)))&&[0,1,2].every(k=>Math.abs(n[k])>.9||(c[k]>=x.lo[k]-1&&c[k]<=x.hi[k]+1))).sort((x,y)=>y.at-x.at)[0];if(q){cover=q.t;gap=-dot(c,n)-q.at;win=q.win&&{...q.win,n:q.nwin};if(win){const m=pts.map(p=>[dot(p,ua),dot(p,cross(n,ua))]),mid=k=>(Math.min(...m.map(x=>x[k]))+Math.max(...m.map(x=>x[k])))/2,c0=round?[dot(c,ua),dot(c,cross(n,ua))]:[mid(0),mid(1)];
       // 窗孔在開口平面上的位置與大小(可見玻璃面的投影)
       win.holes=q.wins.map(g=>{const U=g.pv.map(p=>dot(p,ua)),V=g.pv.map(p=>dot(p,cross(n,ua))),[u0,u1,v0,v1]=[Math.min(...U),Math.max(...U),Math.min(...V),Math.max(...V)],x=(u0+u1)/2-c0[0],y=(v0+v1)/2-c0[1],a=u1-u0,b=v1-v0;return g.round?{x,y,d:(a+b)/2}:{x,y,a,b,r:Math.sqrt(Math.max(0,a*b-g.A)/(4-Math.PI))}})}covIdx.add(q.solid);for(const x of asm.covers)if(x.on===q)covIdx.add(x.solid)}}
     if(cover===null&&solids.length>1)solids.forEach((o,oi)=>{if(o===src||(asm&&(asm.src.own2.includes(oi)||inn.has(oi)||asm.covers.some(c=>c.solid===oi)))||(Ro[oi]&&!/cover|glass/.test(Ro[oi])))return;const back=sub(c,mul(n,1)),h=o.bvh.ray(back,n,1e-6,asm?wt+4:rm*2+60);if(h){const h2=o.bvh.ray(add(back,mul(n,h.t+tol*20)),n,1e-6);if(h2&&h2.t<Math.max(40,rm*2.4)){cover=Math.round((h2.t+tol*20)*100)/100;covIdx.add(oi)}}});
-    return{verts:L,c,n,area:A,round,d:round?2*rm:2*Math.sqrt(A/Math.PI),a:s[0],b:s[1],ua,cover,win,wt}});
+    return{verts:L,c,n,area:A,round,d:round?2*rm:2*Math.sqrt(A/Math.PI),a:s[0],b:s[1],ua,cover,win,wt,gap}});
   // 門框:開口邊緣外伸的法蘭斷面 {w 外伸寬, t 厚}。門不幫忙撐,開口邊的剛性要靠它
   if(asm){const tn=new Map();for(let t=0;t<F.length;t++)for(let j=0;j<3;j++){const a=T[3*t+j],b=T[3*t+(j+1)%3],k=ekey(a,b);tn.has(k)?tn.set(k,-1):tn.set(k,t)}
     const body=solids.filter((_,i)=>!covIdx.has(i)),deep=(p,d)=>{let t=.2;for(let it=0;it<12;it++){let far=0;const q=add(p,mul(d,t+.05));for(const s of body){const h=s.bvh.ray(q,d,1e-6);if(h&&dot(triN(s.P,s.T,h.tri),d)>0)far=Math.max(far,h.t)}if(!far)break;t+=far+.05}return t},med=a=>a.sort((x,y)=>x-y)[a.length-1>>1];
@@ -227,9 +227,10 @@ const hole=openings.some(o=>!o.cover&&!o.round&&o.b>D*.12),far=!hole?[]:solids.m
   const parts=solids.map((s,i)=>({i,size:s.box.size.map(x=>Math.round(x*10)/10),lo:s.box.lo,hi:s.box.hi,name:s.name,role:walls.has(i)?'wall':glass.has(i)||(covIdx.has(i)&&Ro[i]==='glass')?'glass':covIdx.has(i)?'cover':ribS.has(i)?'rib':tubeS.has(i)?'tube':'extra',user:!!Ro[i]}));
   for(const o of openings)if(o.cover){let b=null;for(const i of covIdx){const s=solids[i],c=mul(add(s.box.lo,s.box.hi),.5),d=sub(c,o.c),x=Math.abs(dot(d,o.n));if(len(sub(d,mul(o.n,dot(d,o.n))))<o.d*.6+5&&(!b||x<b.x))b={x,i}}if(b&&glass.has(b.i))o.glass=true}
   for(const p of parts)if(p.user&&Ro[p.i]!==p.role&&!(Ro[p.i]==='tube'&&p.role==='extra'))warnings.push(`零件 ${p.i+1} 指定為${{wall:'腔壁',cover:'門/蓋板',glass:'視窗',rib:'肋材'}[Ro[p.i]]||'附件'}，但幾何上接不到腔體，這次沒有採用。`);
+  const doubt=doubts(solids,{P,T,faces},openings,i=>parts[i].role,Ro,{mode,lost:rb?.lost||[],label,colors:meshes.map(m=>m.color)});
   // 不同零件之間的共平面接縫 = 對接焊道
   const jm=new Map(),joints=new Set(),bolted=new Set(),fown=faces.map(()=>srcIdx??-1);if(asm)for(let t=0;t<F.length;t++){fown[F[t]]=own[t];for(let j=0;j<3;j++){const k=ekey(T[3*t+j],T[3*t+(j+1)%3]),o=jm.get(k);if(o===undefined)jm.set(k,t);else if(F[o]!==F[t]&&own[o]!==own[t]){const k=[F[o],F[t]].sort((a,b)=>a-b).join('_');joints.add(k);if(BP.has(Math.min(own[o],own[t])+'_'+Math.max(own[o],own[t]))||(single&&single.v>bigV*.04&&(own[o]===single.si||own[t]===single.si)))bolted.add(k)}}}
   for(const f of faces)delete f.tk;const core=asm&&new Set([...walls,...covIdx,...ribS,...tubeS]);
-  return{asm:!!asm&&walls.size>1,thick,parts,joints:[...joints],bolted:[...bolted],fown,ribs:rb?.ribs||[],ribMesh:rb?.idx||[],extraMesh:asm?solids.map((_,i)=>i).filter(i=>!core.has(i)):[],glass:parts.filter(p=>p.role==='glass').map(p=>p.i),reach:rb?.ribs.length?Math.max(...rb.ribs.map(r=>r.h))+8:0,P,T,F,faces,openings,mode,warnings,volume:Math.abs(V),area:totA,lo,hi,D,rot};
+  return{asm:!!asm&&walls.size>1,thick,parts,joints:[...joints],bolted:[...bolted],fown,ribs:rb?.ribs||[],ribMesh:rb?.idx||[],extraMesh:asm?solids.map((_,i)=>i).filter(i=>!core.has(i)):[],glass:parts.filter(p=>p.role==='glass').map(p=>p.i),reach:rb?.ribs.length?Math.max(...rb.ribs.map(r=>r.h))+8:0,P,T,F,faces,openings,mode,warnings,volume:Math.abs(V),area:totA,lo,hi,D,rot,doubt};
 }
 const cen=(P,T,t)=>mul(add(add(get(P,T[3*t]),get(P,T[3*t+1])),get(P,T[3*t+2])),1/3);
