@@ -1,0 +1,195 @@
+{
+ "name": "P03_pressure_pot_20L_mixer",
+ "units": "mm",
+ "params": {
+  "type": "pressure pot",
+  "ID": 280,
+  "H": 270,
+  "t": 4,
+  "lid": "flat",
+  "bottom": "dome",
+  "WP_MPa": 0.6,
+  "bolts": "8xM12"
+ },
+ "hand_calc": [
+  {
+   "item": "桶身",
+   "what": "最小需要 0.88",
+   "t": 4,
+   "stress_MPa": 21.3,
+   "deflection_mm": 0
+  },
+  {
+   "item": "桶蓋",
+   "what": "最小需要 10.73",
+   "t": 25,
+   "stress_MPa": 26.02,
+   "deflection_mm": 0
+  },
+  {
+   "item": "桶底",
+   "what": "最小需要 0.88",
+   "t": 4,
+   "stress_MPa": 21.0,
+   "deflection_mm": 0
+  },
+  {
+   "item": "螺栓",
+   "what": "8xM12 總力 40.0kN",
+   "t": 0,
+   "stress_MPa": 59.29,
+   "deflection_mm": 0
+  }
+ ],
+ "parts": [
+  {
+   "name": "pot_body",
+   "volume_mm3": 2200763.112,
+   "area_mm2": 753238.047,
+   "center_of_mass": [
+    -0.0,
+    0.0,
+    157.7429
+   ],
+   "bbox_min": [
+    -180.75,
+    -180.75,
+    -74.0
+   ],
+   "bbox_max": [
+    180.75,
+    180.75,
+    270.0
+   ],
+   "n_faces": 19,
+   "n_edges": 41
+  },
+  {
+   "name": "lid",
+   "volume_mm3": 2611243.962,
+   "area_mm2": 290758.187,
+   "center_of_mass": [
+    0.7904,
+    -0.4563,
+    281.1228
+   ],
+   "bbox_min": [
+    -180.75,
+    -180.75,
+    -22.7528
+   ],
+   "bbox_max": [
+    180.75,
+    180.75,
+    320.0
+   ],
+   "n_faces": 28,
+   "n_edges": 60
+  },
+  {
+   "name": "agitator",
+   "volume_mm3": 67528.0,
+   "area_mm2": 24140.484,
+   "center_of_mass": [
+    -0.0,
+    -0.0,
+    108.455
+   ],
+   "bbox_min": [
+    -61.6,
+    -6.0,
+    -10.0
+   ],
+   "bbox_max": [
+    61.6,
+    6.0,
+    350.0
+   ],
+   "n_faces": 13,
+   "n_edges": 30
+  }
+ ],
+ "fluid": {
+  "volume_mm3": 19434144.728,
+  "area_mm2": 444648.511,
+  "center_of_mass": [
+   -0.0945,
+   0.0546,
+   111.5603
+  ],
+  "bbox_min": [
+   -140.0,
+   -140.0,
+   -70.0
+  ],
+  "bbox_max": [
+   140.0,
+   140.0,
+   320.0
+  ],
+  "n_faces": 25,
+  "n_edges": 49
+ },
+ "openings": [
+  {
+   "type": "circle",
+   "center": [
+    37.8,
+    65.4715,
+    320.0
+   ],
+   "normal": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "area_mm2": 109.3588,
+   "diameter": 11.8
+  },
+  {
+   "type": "circle",
+   "center": [
+    -65.4715,
+    37.8,
+    320.0
+   ],
+   "normal": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "area_mm2": 109.3588,
+   "diameter": 11.8
+  },
+  {
+   "type": "circle",
+   "center": [
+    65.4715,
+    -37.8,
+    320.0
+   ],
+   "normal": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "area_mm2": 182.6542,
+   "diameter": 15.25
+  },
+  {
+   "type": "circle",
+   "center": [
+    -37.8,
+    -65.4715,
+    320.0
+   ],
+   "normal": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "area_mm2": 109.3588,
+   "diameter": 11.8
+  }
+ ]
+}

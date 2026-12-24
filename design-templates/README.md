@@ -1,6 +1,6 @@
 # 真空腔 3D 設計範本
 
-60 款真空腔 STEP 檔與簡圖，可直接匯入本工具，或拿來當設計起點與測試檔。單位 mm，格式 STEP AP242（副檔名 `.stp`）。
+60 款真空腔與 4 款壓力桶的 STEP 檔與簡圖。真空腔可直接匯入本工具，或拿來當設計起點與測試檔。單位 mm，格式 STEP AP242（副檔名 `.stp`）。
 
 > **初步設計用，不可直接製造。** 尺寸與板厚為假設值。ISO-F 法蘭的外徑、厚度與螺栓孔對照過公開資料；CF、部分 KF 尺寸與實心件上的 KF 螺絲孔位未經型錄核對。銲道、螺絲、螺紋與 O-ring 未畫出，CF 刀口簡化為凹槽；檔案內沒有材質。
 
@@ -10,6 +10,7 @@
 | [`02_sheetmetal_ribbed`](#02) | 方形板金加肋的自動化腔體 | 10 |
 | [`03_acrylic`](#03) | 壓克力小型真空腔 | 10 |
 | [`04_random_test`](#04) | 亂數產生的腔體，軟體測試用 | 30 |
+| [`05_pressure_pot`](#05) | 不鏽鋼壓力桶（內壓，非真空腔） | 4 |
 
 ## 要用哪個檔案
 
@@ -21,7 +22,7 @@
 | `truth` | JSON 幾何標準答案：體積、面積、重心、開口位置與法向 |
 | `src` | 參數化原始碼（build123d，以 cadgen 0.8.2 執行） |
 
-60 款的實體檔都用 `tools/dev/inspect.mjs` 試讀過，均能判讀為腔體；下表「容積」為該判讀結果。厚實加工件會出現薄殼模型僅供參考的提醒。
+60 款真空腔的實體檔都用 `tools/dev/inspect.mjs` 試讀過，均能判讀為腔體；下表「容積」為該判讀結果。厚實加工件會出現薄殼模型僅供參考的提醒。
 
 <a id="01"></a>
 ## 01 實心加工與業界常用
@@ -106,3 +107,19 @@ cadgen +0.8.2 run random_gen.py --seed 7 --start 1 --count 100
 ```
 
 產生後在 `04_random_test` 執行 `python src/verify_gmsh.py <名稱>`（需 `pip install gmsh`）確認 STEP 讀回無誤。
+
+<a id="05"></a>
+## 05 壓力桶
+
+材質以 SUS304、工作壓力 0.6 MPa（表壓）設計。每個桶蓋有進氣、壓力錶、安全閥與出料口（附吸料管）。左為外觀，右為剖面。
+
+> **承受內壓，本工具依外壓（抽真空）計算，結果不適用於壓力桶。** 只估算過基本壁厚與螺栓受力（見 `05_pressure_pot/hand_calc.csv`），未計開孔補強、銲道、法蘭彎曲與疲勞。實際製作須由合格廠商設計、耐壓測試並裝安全閥，並確認是否屬於法規列管的壓力容器。
+
+| 簡圖 | 型號 | 內徑×直筒高 | 桶身厚 | 桶蓋與螺栓 | 特徵 | 容積 L |
+|---|---|---|---|---|---|---|
+| <img src="05_pressure_pot/images/P01_pressure_pot_2L.png" width="420" alt="P01_pressure_pot_2L"> | [P01_pressure_pot_2L](05_pressure_pot/STP_solid/P01_pressure_pot_2L.stp) | Ø120×170 | 4 | 平蓋 15，6×M8 | 平底 | 1.9 |
+| <img src="05_pressure_pot/images/P02_pressure_pot_10L.png" width="420" alt="P02_pressure_pot_10L"> | [P02_pressure_pot_10L](05_pressure_pot/STP_solid/P02_pressure_pot_10L.stp) | Ø220×230 | 4 | 平蓋 20，8×M10 | 橢圓底 | 10.1 |
+| <img src="05_pressure_pot/images/P03_pressure_pot_20L_mixer.png" width="420" alt="P03_pressure_pot_20L_mixer"> | [P03_pressure_pot_20L_mixer](05_pressure_pot/STP_solid/P03_pressure_pot_20L_mixer.stp) | Ø280×270 | 4 | 平蓋 25，8×M12 | 橢圓底、攪拌軸 | 19.4 |
+| <img src="05_pressure_pot/images/P04_pressure_pot_40L_legs.png" width="420" alt="P04_pressure_pot_40L_legs"> | [P04_pressure_pot_40L_legs](05_pressure_pot/STP_solid/P04_pressure_pot_40L_legs.stp) | Ø350×340 | 5 | 橢圓蓋，12×M12 | 攪拌軸、三支腳、底部排料 | 43.8 |
+
+P02、P03 為圓底且無腳座，需另配支架。原始碼在 `03_acrylic/src/small.py`（`p01`–`p04`）。

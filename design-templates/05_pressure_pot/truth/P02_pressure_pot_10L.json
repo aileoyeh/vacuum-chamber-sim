@@ -1,0 +1,173 @@
+{
+ "name": "P02_pressure_pot_10L",
+ "units": "mm",
+ "params": {
+  "type": "pressure pot",
+  "ID": 220,
+  "H": 230,
+  "t": 4,
+  "lid": "flat",
+  "bottom": "dome",
+  "WP_MPa": 0.6,
+  "bolts": "8xM10"
+ },
+ "hand_calc": [
+  {
+   "item": "桶身",
+   "what": "最小需要 0.69",
+   "t": 4,
+   "stress_MPa": 16.8,
+   "deflection_mm": 0
+  },
+  {
+   "item": "桶蓋",
+   "what": "最小需要 8.55",
+   "t": 20,
+   "stress_MPa": 25.85,
+   "deflection_mm": 0
+  },
+  {
+   "item": "桶底",
+   "what": "最小需要 0.69",
+   "t": 4,
+   "stress_MPa": 16.5,
+   "deflection_mm": 0
+  },
+  {
+   "item": "螺栓",
+   "what": "8xM10 總力 25.2kN",
+   "t": 0,
+   "stress_MPa": 54.33,
+   "deflection_mm": 0
+  }
+ ],
+ "parts": [
+  {
+   "name": "pot_body",
+   "volume_mm3": 1376063.114,
+   "area_mm2": 502413.558,
+   "center_of_mass": [
+    0.0,
+    0.0,
+    131.7027
+   ],
+   "bbox_min": [
+    -147.0,
+    -147.0,
+    -59.0
+   ],
+   "bbox_max": [
+    147.0,
+    147.0,
+    230.0
+   ],
+   "n_faces": 19,
+   "n_edges": 41
+  },
+  {
+   "name": "lid",
+   "volume_mm3": 1393544.845,
+   "area_mm2": 198194.825,
+   "center_of_mass": [
+    0.9676,
+    -0.5587,
+    238.134
+   ],
+   "bbox_min": [
+    -147.0,
+    -147.0,
+    -10.3772
+   ],
+   "bbox_max": [
+    147.0,
+    147.0,
+    275.0
+   ],
+   "n_faces": 25,
+   "n_edges": 54
+  }
+ ],
+ "fluid": {
+  "volume_mm3": 10133801.906,
+  "area_mm2": 282656.495,
+  "center_of_mass": [
+   -0.1155,
+   0.0667,
+   96.6711
+  ],
+  "bbox_min": [
+   -110.0,
+   -110.0,
+   -55.0
+  ],
+  "bbox_max": [
+   110.0,
+   110.0,
+   275.0
+  ],
+  "n_faces": 13,
+  "n_edges": 19
+ },
+ "openings": [
+  {
+   "type": "circle",
+   "center": [
+    29.7,
+    51.4419,
+    275.0
+   ],
+   "normal": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "area_mm2": 109.3588,
+   "diameter": 11.8
+  },
+  {
+   "type": "circle",
+   "center": [
+    -51.4419,
+    29.7,
+    275.0
+   ],
+   "normal": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "area_mm2": 109.3588,
+   "diameter": 11.8
+  },
+  {
+   "type": "circle",
+   "center": [
+    51.4419,
+    -29.7,
+    275.0
+   ],
+   "normal": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "area_mm2": 182.6542,
+   "diameter": 15.25
+  },
+  {
+   "type": "circle",
+   "center": [
+    -29.7,
+    -51.4419,
+    275.0
+   ],
+   "normal": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "area_mm2": 109.3588,
+   "diameter": 11.8
+  }
+ ]
+}

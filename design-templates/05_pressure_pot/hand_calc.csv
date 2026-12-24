@@ -1,0 +1,17 @@
+﻿型號,部位,說明,厚度mm,應力MPa
+P01_pressure_pot_2L,桶身,最小需要 0.38,4,9.3
+P01_pressure_pot_2L,桶蓋,最小需要 4.93,15,15.26
+P01_pressure_pot_2L,桶底,最小需要 4.56,10,16.2
+P01_pressure_pot_2L,螺栓,6xM8 總力 8.1kN,,36.99
+P02_pressure_pot_10L,桶身,最小需要 0.69,4,16.8
+P02_pressure_pot_10L,桶蓋,最小需要 8.55,20,25.85
+P02_pressure_pot_10L,桶底,最小需要 0.69,4,16.5
+P02_pressure_pot_10L,螺栓,8xM10 總力 25.2kN,,54.33
+P03_pressure_pot_20L_mixer,桶身,最小需要 0.88,4,21.3
+P03_pressure_pot_20L_mixer,桶蓋,最小需要 10.73,25,26.02
+P03_pressure_pot_20L_mixer,桶底,最小需要 0.88,4,21.0
+P03_pressure_pot_20L_mixer,螺栓,8xM12 總力 40.0kN,,59.29
+P04_pressure_pot_40L_legs,桶身,最小需要 1.10,5,21.3
+P04_pressure_pot_40L_legs,桶蓋,最小需要 1.10,5,21.0
+P04_pressure_pot_40L_legs,桶底,最小需要 1.10,5,21.0
+P04_pressure_pot_40L_legs,螺栓,12xM12 總力 62.2kN,,61.48

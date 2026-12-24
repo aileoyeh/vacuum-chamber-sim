@@ -15,7 +15,7 @@
 
 瀏覽器內執行的真空腔結構與抽氣分析工具。STEP 檔只在本機計算,不會上傳。
 
-**設計範本:** [design-templates](design-templates/README.md) 有 60 款真空腔 STEP 檔與簡圖,可直接匯入
+**設計範本:** [design-templates](design-templates/README.md) 有 60 款真空腔 STEP 檔與簡圖,可直接匯入;另有 4 款壓力桶(內壓,不適用本工具計算)
 
 ## 執行
 `npm start` 後開啟 http://localhost:8080 (需以網頁伺服器開啟,不能直接雙擊 index.html)
