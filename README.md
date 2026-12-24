@@ -6,6 +6,9 @@
 - 標準真空法蘭(KF、ISO-K/F、CF、JIS)、改善方案試算、方案比較、報告
 - 金屬與壓克力/PC 腔體;壓力單位 Pa、Torr、mbar 與表壓換算
 
+**線上使用:** https://aileoyeh.github.io/vacuum-chamber-sim/ (檔案只在你的瀏覽器內計算,不會上傳)  
+**離線版:** https://aileoyeh.github.io/vacuum-chamber-sim/offline.html ,另存到電腦後雙擊即可使用
+
 > **初步設計用。** 材料、焊道與膠合容許值含假設值,尚未與實際量測比對。製造前請由合格技師依適用法規複核。
 
 第三方元件:three.js(MIT)、manifold(Apache-2.0)、occt-import-js 與 Open CASCADE(LGPL-2.1),授權文字見 `web/vendor/`。
