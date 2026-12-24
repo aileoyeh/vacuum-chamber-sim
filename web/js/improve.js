@@ -46,12 +46,12 @@ export function variants(D,skin,hint){hint??=D.hint;const sig=d=>JSON.stringify(
   return V}
 /** 輸入值雖可用但不尋常時的提醒;回傳字串或空字串 */
 export function odd(p,v,D,skin){const a=p.split('/');if(typeof v!=='number')return'';
-  if(a[0]==='faces'){const t0=skin.faces[+a[1]]?.t0;if(t0&&(v>t0*3||v<t0/3))return`和 STEP 量到的 ${t0} mm 差很多，請確認單位是 mm`;if(v<1.5)return'低於 1.5 mm 很難焊接且容易挫曲'}
+  if(a[0]==='faces'){const t0=skin.faces[+a[1]]?.t0;if(t0&&(v>t0*3||v<t0/3))return`和 STEP 量到的 ${t0} mm 差很多，請確認單位是 mm`;if(v<1.5)return'低於 1.5 mm 很難接合且容易挫曲'}
   if(a[0]==='ribs'){const r=D.ribs[+a[1]];if(!r)return'';if(a[2]==='h'&&v>r.t*12||a[2]==='t'&&r.h>v*12)return'肋高超過肋厚 12 倍，肋本身容易側向挫曲';if(a[2]==='t'){const t=Math.max(...r.faces.map(f=>D.faces[f]?.t||0));if(v>t*2.5)return'肋比板厚很多，焊接容易變形'}if(a[2]==='off'&&ribPositions(r,skin.faces).length<(r.pos?.length||r.count))return'偏移後有肋超出板面，超出的肋不會列入計算'}
   if(a[0]==='weld'&&a.at(-1)==='leg'){const T=fs=>Math.min(...fs.map(f=>D.faces[f.id].t)),pl=T(skin.faces.filter(f=>f.main&&!f.tube)),R=D.ribs.filter(r=>r.on!==false);
     if(a[1]==='nozzle'){const t=Math.min(T(skin.faces.filter(f=>f.tube)),...D.extra.map(e=>e.tw));return v>t*2?`焊腳超過管壁（${fmt(t)} mm）的 2 倍，容易燒穿或變形`:''}
     if(v>(a[1]==='rib'&&R.length?Math.min(T(skin.faces.filter(f=>R.some(r=>r.faces.includes(f.id)))),...R.map(r=>r.t)):pl))return'焊腳大於板厚，容易燒穿或變形'}
   if(a[0]==='pump'&&a[1]==='segs'&&a[3]==='d'){const i=D.ports.findIndex(q=>q.type==='pump'),d=i>=0?D.ports[i].di||skin.openings[i].d:0;if(d&&v<d*.6)return'比抽氣口小很多，會成為瓶頸'}
-  if(p==='press/atm'&&v>111500)return'高於一大氣壓，請確認是否要模擬加壓測試';if(p==='press/target'&&v>1e4)return'這個目標接近大氣壓，請確認單位是 Pa';return''}
+  if(p==='press/atm'&&v>111500)return'高於一大氣壓，請確認是否要模擬加壓測試';if(p==='press/target'&&v>1e4)return'這個目標接近大氣壓，請確認單位';return''}
 /** 錯誤訊息 → 原因與可以做的事 */
 export function explain(m,open){const L=[[/未連接|奇異/,'模型有沒接上的部分','通常是零件角色判錯，或肋材沒有貼到板面。',['parts','rib']],[/封閉|封不起來|組不出/,'找不到封閉的腔體','請把構成腔體的板件都指定為「腔壁」。',['parts']],[/切入壁面|抽氣口/,'接管位置放不進去','把接管移離轉角、肋材或其他開口，或改小一號。',['port']],[/記憶體|memory|allocation/i,'模型太大','先把網格精度改成「快速」，或把附件設為忽略。',['mesh']],[/讀取|STEP/,'檔案讀不進來','請從 CAD 重新匯出 AP214 或 AP242 的實體（不是曲面或網格）。',[]]];const x=L.find(l=>l[0].test(m));if(open&&(!x||x[3][0]==='mesh'&&!/記憶體|memory|allocation/i.test(m)||/讀取|STEP/.test(m)))return{t:'檔案沒有開啟',d:'檔案可能不完整（沒有下載完或傳輸中斷），或不是實體模型。請確認檔案能在 CAD 開啟，再重新匯出 AP214 或 AP242 的實體。',go:[],m};return x?{t:x[1],d:x[2],go:x[3],m}:{t:'計算沒有完成',d:'可以先復原上一步，或把網格改成「快速」再試一次。',go:['undo','mesh'],m}}

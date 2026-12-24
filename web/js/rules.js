@@ -6,13 +6,23 @@ export const MATERIALS={
   a6061:{name:'鋁 A6061-T6',E:68900,nu:.33,Sy:240,Su:290,rho:2.7,q:4e-5,color:0xdfe2e4,rough:.42,weldK:.5,hazSy:105,note:'輕，熱影響區強度約剩一半'},
   a5083:{name:'鋁 A5083-H112',E:70300,nu:.33,Sy:125,Su:275,rho:2.66,q:4e-5,color:0xd9dcdf,rough:.45,weldK:.95,note:'焊後強度保持較佳'},
   ss400:{name:'SS400 碳鋼',E:206000,nu:.3,Sy:235,Su:400,rho:7.85,q:3e-4,color:0x8d9399,rough:.5,note:'便宜，出氣率高，需鍍鎳'},
-  ti2:{name:'純鈦 Grade 2',E:103000,nu:.34,Sy:275,Su:345,rho:4.51,q:1e-5,color:0xb3aea6,rough:.36,note:'低出氣、輕量'}};
+  ti2:{name:'純鈦 Grade 2',E:103000,nu:.34,Sy:275,Su:345,rho:4.51,q:1e-5,color:0xb3aea6,rough:.36,note:'低出氣、輕量'},
+  // 塑膠:Sy 填抗拉強度(沒有降伏可依靠);allow 長期容許應力,低於資料上限 10.4 MPa(1500 psi);creep 長時間剛性折減(假設值);出氣隨時間以 t^-0.5 變慢
+  pmma:{name:'壓克力 PMMA（鑄造板）',E:3000,nu:.37,Sy:70,Su:70,allow:7,allowS:10,creep:.5,plastic:true,rho:1.19,q:1.3e-3,qn:.5,color:0xcfe6ee,rough:.06,note:'透明，粗真空用；怕酒精與高溫'},
+  pc:{name:'聚碳酸酯 PC',E:2300,nu:.37,Sy:62,Su:62,allow:10,allowS:12,creep:.6,plastic:true,rho:1.2,q:1.3e-3,qn:.5,color:0xd3dfe6,rough:.08,note:'耐衝擊、不易碎裂；較軟、易刮'}};
+/** 計算用材料:塑膠依使用時間折減剛性,容許應力可由使用者改 */
+export const matOf=d=>{const m=MATERIALS[d.mat];return m.plastic?{...m,E:m.E*(d.press?.hold==='short'?1:m.creep),allow:d.lim?.al||(d.press?.hold==='short'?m.allowS:m.allow)}:m};
+const alw=m=>m.allow||m.Sy/1.5;
 export const GLASS={name:'石英玻璃',E:72000,nu:.17,allow:6.9}; /* 供應商建議設計應力 1000 psi(破裂強度約 48 MPa 的 1/7) */
 export const PANES={quartz:GLASS,boro:{name:'硼矽玻璃',E:64000,nu:.2,allow:7},pmma:{name:'壓克力 PMMA',E:3000,nu:.37,allow:7},pc:{name:'聚碳酸酯 PC',E:2300,nu:.37,allow:10}};
 /** 抽氣管路元件:等效長度 = L + k×內徑(估算值);fix = 直接給流導 L/s */
 export const SEGS={pipe:{name:'直管',k:0,L:1},elbow:{name:'90° 彎頭',k:1.33},gate:{name:'閘閥(全開)',k:.4},angle:{name:'角閥',k:2},bellow:{name:'波紋管',k:0,L:1.5},fix:{name:'自訂流導'}};
 export const NOWELD={type:'none',leg:0,eff:1,ratio:1};
-export const WELD_TYPES={full:'全滲透對接',fillet2:'雙面角焊',fillet1:'單面角焊',stitch:'間斷角焊(雙面)',none:'一體成形，不是焊道'};
+export const WELD_TYPES={full:'全滲透對接',fillet2:'雙面角焊',fillet1:'單面角焊',stitch:'間斷角焊(雙面)',none:'一體成形，不是焊道',poly:'雙液聚合型接著劑',solv:'溶劑膠合',screw:'螺栓鎖合＋密封條'};
+const PJ=['poly','solv','screw','none'];export const JEFF={poly:.7,solv:.5};
+/** 依腔體材質可選的接合方式 */
+export const joinTypes=m=>Object.entries(WELD_TYPES).filter(([k])=>k==='none'||PJ.includes(k)===!!m.plastic);
+export const weldSet=m=>{const c=(type,leg,eff,ratio=1)=>({type,leg,eff,ratio});return m.plastic?{seam:c('poly',5,.7),nozzle:c('poly',4,.7),rib:{...c('poly',5,.7),seg:0},over:{}}:{seam:c('full',5,.85),nozzle:c('fillet2',4,.8),rib:{...c('stitch',5,.8,.5),seg:0},over:{}}};
 export const PORT_TYPES={pump:'抽氣口',blank:'盲板',window:'觀察窗',door:'門/蓋板',off:'忽略(補平)'};
 export const flg=p=>p?.fl==='custom'?{key:'custom',fam:'X',label:`自訂 Ø${p.cf.od}`,od:p.cf.od,t:p.cf.t,pcd:p.cf.pcd,n:p.cf.n,hole:p.cf.hole,bolt:'M'+Math.max(3,Math.round(p.cf.hole*.9)),id:p.cf.id,tube:p.cf.id+2*(p.tw||3),tw:p.tw||3,q:''}:flange(p?.fl);
 const STD=[3,4,5,6,8,10,12,15,16,18,20,22,25,28,30,32,35,40,45,50,60,70,80,100];
@@ -26,6 +36,8 @@ export const SURF={raw:['未清潔',5],clean:['一般清洗',1],ep:['電解拋�
  * 因此全滲透永遠不會比角焊差。w.sec:V、M 由變形強迫產生(接管根部)。板端當二次應力,以 3S 為限(等於折半後比 1.5S);喉部延性差,用全值。
  */
 export function weldEval(w,cfg,t,mat){
+  // 塑膠膠合:整個板厚對接,脆性,彎曲不給塑性加成;膠合面在對方板的表面,離中面交線 toe = 對方板厚的一半,彎矩依剪力折算過去;容許 = 板材長期容許 × 接合效率
+  if(mat.plastic){const U=new Float32Array(w.nodes.length);let mx=0,at=-1;if(!/poly|solv/.test(cfg.type))return{max:0,at,U};const S=mat.allow*cfg.eff,ks=w.sec?.5:1;for(let i=0;i<U.length;i++){const[N,V,T,M]=[0,1,2,3].map(j=>Math.abs(w.Q[4*i+j])),Mj=Math.max(M-V*(w.toe||0),M*.5),u=Math.hypot(N/t+ks*6*Mj/(t*t),Math.sqrt(3)*Math.hypot(ks*V,T)/t)/S;U[i]=u;if(u>mx){mx=u;at=i}}return{max:mx,at,U}}
   const S=Math.min(mat.Sy/1.5,mat.Su/3.5)*(mat.weldK||1)*cfg.eff,a=.707*cfg.leg,Sw=.55/.707*S,ks=w.sec?.5:1;let mx=0,at=-1;const U=new Float32Array(w.nodes.length);if(cfg.type==='none')return{max:0,at,U};
   const two=cfg.type!=='fillet1',k=two?2:1,r=cfg.type==='stitch'?cfg.ratio:1;
   for(let i=0;i<w.nodes.length;i++){const[N0,V0,T0,M0]=[0,1,2,3].map(j=>Math.abs(w.Q[4*i+j]));
@@ -39,10 +51,10 @@ const ALPHA=[.0444,.0616,.077,.0906,.1017,.111,.1335,.14,.1417,.1421]; // Roark 
 /** 蓋板的支承直徑:已知法蘭時取密封圈位置(內徑與螺栓圓或外徑的中間值),否則用開口直徑 */
 export const sealD=(o,p)=>{const f=o.round&&flg(p);return f?Math.max(o.d,((f.id||o.d)+(f.pcd||f.od||o.d))/2):o.d};
 /** 開口蓋板：以簡支平板(螺栓/O-ring 支承)公式評估，偏保守 */
-export function coverEval(o,port,p,mat){const G=PANES[port.gm]||GLASS,g=port.type==='window'?{E:G.E,nu:G.nu,al:G.allow}:{E:mat.E,nu:mat.nu,al:mat.Sy/1.5},t=port.t;let s,d;const k=port.type!=='window'&&o.win?.k;
+export function coverEval(o,port,p,mat){mat=MATERIALS[port.cm]||mat;const G=PANES[port.gm]||GLASS,g=port.type==='window'?{E:G.E,nu:G.nu,al:G.allow}:{E:mat.E,nu:mat.nu,al:alw(mat)},t=port.t;let s,d;const k=port.type!=='window'&&o.win?.k;
   // 開窗孔的門:係數來自薄板有限元素(door.js,ν=0.3),以 (3+ν)/3.3 修正材料的帕松比。薄板不含橫向剪切,
   // 與二次厚殼元素(CalculiX S6,t/b=0.01–0.08)比對後加上餘裕:一般區域 ×1.1、孔角 ×1.3、變形 ×(1+2t/b)。孔角屬局部應力,上限取降伏(與接管根部同準則)
-  if(k){const f=p/(t*t)*Math.max(1,(3+g.nu)/3.3);s=1.1*k.s*f;d=k.d*(1-g.nu**2)*p/(g.E*t**3)*(1+2*t/(o.round?o.d:o.b));const c=1.3*k.c*f;if(c/mat.Sy>s/g.al)return{s:c,d,allow:mat.Sy,u:c/mat.Sy,tmin:t*Math.sqrt(c/mat.Sy),corner:true}}
+  if(k){const f=p/(t*t)*Math.max(1,(3+g.nu)/3.3);s=1.1*k.s*f;d=k.d*(1-g.nu**2)*p/(g.E*t**3)*(1+2*t/(o.round?o.d:o.b));const c=1.3*k.c*f,top=mat.plastic?mat.allow*1.5:mat.Sy;if(c/top>s/g.al)return{s:c,d,allow:top,u:c/top,tmin:t*Math.sqrt(c/top),corner:true}}
   else if(o.round){const r=sealD(o,port)/2;s=3*(3+g.nu)/8*p*r*r/(t*t);d=3*(1-g.nu)*(5+g.nu)*p*r**4/(16*g.E*t**3)}
   else{const k=Math.min(99,Math.max(1,o.a/o.b||1));let i=1;while(BETA[i][0]<k)i++;const f=(k-BETA[i-1][0])/(BETA[i][0]-BETA[i-1][0]),g1=Math.min(1,f),b=BETA[i-1][1]+g1*(BETA[i][1]-BETA[i-1][1]),al=ALPHA[i-1]+g1*(ALPHA[i]-ALPHA[i-1]);s=b*p*o.b**2/(t*t);d=al*p*o.b**4/(g.E*t**3)*(1-g.nu**2)/.91}
   if(Number.isNaN(s)||Number.isNaN(d))return{s:Infinity,d:Infinity,allow:g.al,u:Infinity,tmin:100}; // 尺寸不合理就不放行
@@ -55,7 +67,7 @@ export function pumpdown(ch,u,P0=101325){
   let t=0,P=P0,tT=null,tS=null,hv=false;const out=[[.1,P0]];const end=u.tMax||86400;let Se=0;
   for(let i=0;i<40000&&t<end;i++){if(u.hv&&!hv&&P<=u.sw){hv=true;tS=t}
     const S=hv?u.S2:u.S1/3.6,pu=hv?u.ult2:u.ult1;let C;for(let k=0;k<4;k++){C=1/line((P+Pp)/2);Pp=.5*Pp+.5*(C*P+S*pu)/(C+S)}Se=1/(1/S+1/C);
-    const Q=u.q*ch.A*1e3*(3600/Math.max(t,60))+u.leak,dt=Math.max(Math.min(.04*ch.V/Se,2),.012*t),P1=(P+dt/ch.V*(Se*pu+Q))/(1+dt*Se/ch.V);
+    const Q=u.q*ch.A*1e3*(3600/Math.max(t,60))**(u.qn||1)+u.leak,dt=Math.max(Math.min(.04*ch.V/Se,2),.012*t),P1=(P+dt/ch.V*(Se*pu+Q))/(1+dt*Se/ch.V);
     if(tT===null&&P1<=u.target){const f=Math.log(P/u.target)/Math.log(P/P1);tT=t+dt*f}
     t+=dt;P=P1;if(t>out.at(-1)[0]*1.02)out.push([t,P])}
   return{curve:out,tTarget:tT,tSwitch:tS,Pend:P,Seff:Se}}
@@ -69,7 +81,7 @@ export function legsOf(segs){const o=[];for(const s of segs||[]){if(s.k==='fix')
 export const molC=(d,L)=>{const x=Math.max(0,L)/d,le=x*(1+1/(3+6*x/7));return 11.6*Math.PI*(d/20)**2/(1+.75*le)};
 export const segC=s=>s.k==='fix'?s.C:molC(s.d,(SEGS[s.k].L?s.L*SEGS[s.k].L:0)+SEGS[s.k].k*s.d);
 export const winOf=(o,p)=>o.win&&{a:o.win.a,b:o.win.b,round:o.win.round,t:p?.wt||o.win.t,gm:p?.wm||'quartz'};
-export const regionMat=(design)=>{const m=MATERIALS[design.mat];return r=>r.type==='cap'&&(r.port!==undefined?design.ports[r.port]:design.extra[r.extra]).type==='window'?PANES[(r.port!==undefined?design.ports[r.port]:design.extra[r.extra]).gm]||GLASS:m};
+export const regionMat=(design)=>{const m=matOf(design);return r=>r.type==='cap'&&(r.port!==undefined?design.ports[r.port]:design.extra[r.extra]).type==='window'?PANES[(r.port!==undefined?design.ports[r.port]:design.extra[r.extra]).gm]||GLASS:m};
 
 /**
  * 板與板、板與肋的交線:殼模型在中面交線上的應力沒有收斂值(網格愈細愈高),而且那裡在實體接頭內部。
@@ -113,17 +125,17 @@ function weldNear(model,design,d){const{P}=model,S=[];for(const w of model.welds
 export const pitchOf=design=>w=>{const c=weldCfg(design,w);return c.type==='stitch'&&c.seg>0?c.seg/c.ratio:0};
 export function weldCfg(design,w){return design.skip?.weld?NOWELD:design.weld.over[w.key]||(w.one||w.bolt?NOWELD:design.weld[w.kind])}
 export function checks(sum,res,model,skin,design,pd){
-  const mat=MATERIALS[design.mat],L=design.lim,p=design.press.atm*1e-6,c=[],pc=x=>x<=1?(x>.85?'warn':'ok'):'bad';
+  const mat=matOf(design),X=mat.plastic,L=design.lim,p=design.press.atm*1e-6,c=[],pc=x=>x<=1?(x>.85?'warn':'ok'):'bad';
   const add=(id,name,val,lim,u,hint)=>c.push({id,name,val,lim,u,st:pc(u),hint});
-  const s1=Math.max(sum.main.v,sum.rib.v);add('yield','主壁與肋材強度',`${s1.toFixed(1)} MPa`,`≤ ${(mat.Sy/L.sf).toFixed(0)} MPa`,s1/(mat.Sy/L.sf),'加厚板材，或在應力集中的板面加肋');
-  const top=mat.hazSy&&!design.skip?.weld?mat.hazSy:mat.Sy;if(sum.joint.v)add('joint','板與肋交接處局部應力',`${sum.joint.v.toFixed(1)} MPa`,`≤ ${top} MPa`,sum.joint.v/top,`焊趾位置的應力。網格節點最高 ${sum.joint.raw.toFixed(0)} MPa，會隨網格變細而升高，不用來判定。加厚或在轉角加補強`);
+  const s1=Math.max(sum.main.v,sum.rib.v);const al=X?mat.allow:mat.Sy/L.sf;add('yield',X?'板材強度（塑膠容許應力）':'主壁與肋材強度',`${s1.toFixed(1)} MPa`,`≤ ${X?al:al.toFixed(0)} MPa`,s1/al,'加厚板材，或在應力集中的板面加肋');
+  const top=X?mat.allow*1.5:mat.hazSy&&!design.skip?.weld?mat.hazSy:mat.Sy;if(sum.joint.v)add('joint',X?'轉角接合處局部應力':'板與肋交接處局部應力',`${sum.joint.v.toFixed(1)} MPa`,`≤ ${top} MPa`,sum.joint.v/top,`${X?'壓克力沒有延性，轉角應力高容易產生細裂紋':'焊趾位置的應力'}。網格節點最高 ${sum.joint.raw.toFixed(0)} MPa，會隨網格變細而升高，不用來判定。加厚或在轉角加補強`);
   if(sum.haz.v)add('haz','焊道旁熱影響區強度',`${sum.haz.v.toFixed(1)} MPa`,`≤ ${(mat.hazSy/L.sf).toFixed(0)} MPa`,sum.haz.v/(mat.hazSy/L.sf),'這種鋁材焊後會變軟，焊道旁 25 mm 內改用焊後降伏強度。加厚，或改用 A5083');
-  if(sum.local.v)add('local','接管根部局部應力',`${sum.local.v.toFixed(1)} MPa`,`≤ ${mat.Sy} MPa`,sum.local.v/mat.Sy,'加厚接管，或在接管旁加補強板/肋材');
-  add('defl','最大變形',`${sum.u.v.toFixed(3)} mm`,`≤ ${L.defl} mm`,sum.u.v/L.defl,'加高肋材最有效：剛性與肋高三次方成正比');
+  if(sum.local.v)add('local','接管根部局部應力',`${sum.local.v.toFixed(1)} MPa`,`≤ ${X?top:mat.Sy} MPa`,sum.local.v/(X?top:mat.Sy),'加厚接管，或在接管旁加補強板/肋材');
+  add('defl',X&&design.press.hold!=='short'?'最大變形（長時間後）':'最大變形',`${sum.u.v.toFixed(3)} mm`,`≤ ${L.defl} mm`,sum.u.v/L.defl,X?'加厚最有效：板厚加 25%，變形約減半':'加高肋材最有效：剛性與肋高三次方成正比');
   if(sum.lambda)add('buck','挫曲安全倍數',`${sum.lambda>999?'> 999':sum.lambda.toFixed(1)} 倍`,`≥ ${L.buck} 倍`,L.buck/sum.lambda,'縮短無支撐長度：增加環肋數量');
-  let w=null;for(const x of res.welds){const e=weldEval(x,weldCfg(design,x),x.t||model.regions[x.region].t,mat);x.ev=e;if(!w||e.max>w.ev.max)w=x}
-  if(w&&!design.skip?.weld)add('weld','焊道利用率',`${(w.ev.max*100).toFixed(0)} %`,'≤ 100 %',w.ev.max,`加大焊腳、提高間斷焊比例，或改全滲透。${w.Qp?`喉部受力以一個節距 ${Math.round(w.pitch)} mm 平均，肋的兩端都要有焊段`:'受力取 50 mm 長度平均，這是本工具的假設值，請由焊接人員確認'}`);
-  const same=new Map();portList(skin,design).forEach(x=>{if(x.p.type==='pump'||x.p.type==='off'||design.skip?.port&&!x.o.cover||design.skip?.cover&&x.o.cover)return;const e=coverEval(x.o,x.p,p,mat),k=[portName(x),x.p.t,e.s.toFixed(1)].join(),h=same.get(k);if(h){h.k++;h.c.name=h.base+' ×'+h.k;return}same.set(k,{k:1,base:`${portName(x)} 厚 ${x.p.t}${x.o.win?.k&&x.p.type!=='window'?e.corner?'（窗孔角落）':'（含視窗孔）':''}`});add('port-'+x.ref,same.get(k).base,`${e.s.toFixed(1)} MPa`,`≤ ${e.allow.toFixed(0)} MPa`,e.u,`${e.corner?'加大窗孔圓角，或':''}厚度至少 ${Math.ceil(e.tmin)} mm${sealD(x.o,x.p)>x.o.d+.5?`（以密封圈直徑 ${sealD(x.o,x.p).toFixed(0)} mm 計算）`:''}`);same.get(k).c=c.at(-1)});
+  let w=null;for(const x of res.welds){if(X&&x.kind==='seam'&&!x.tube)x.toe=Math.max(0,...(x.faces||[]).filter(f=>f!==(model.regions[x.region]||{}).face).map(f=>design.faces[f]?.t||0))/2;const e=weldEval(x,weldCfg(design,x),x.t||model.regions[x.region].t,mat);x.ev=e;if(!w||e.max>w.ev.max)w=x}
+  if(w&&!design.skip?.weld)add('weld',X?'膠合處強度利用率':'焊道利用率',`${(w.ev.max*100).toFixed(0)} %`,'≤ 100 %',w.ev.max,X?'加厚板材，或改用雙液聚合型接著劑。膠合強度受施工影響很大，請做試片拉力測試':`加大焊腳、提高間斷焊比例，或改全滲透。${w.Qp?`喉部受力以一個節距 ${Math.round(w.pitch)} mm 平均，肋的兩端都要有焊段`:'受力取 50 mm 長度平均，這是本工具的假設值，請由焊接人員確認'}`);
+  const same=new Map();portList(skin,design).forEach(x=>{if(x.p.type==='pump'||x.p.type==='off'||design.skip?.port&&!x.o.cover||design.skip?.cover&&x.o.cover)return;const e=coverEval(x.o,x.p,p,mat),pl=x.o.cover&&x.p.type!=='window'&&(MATERIALS[x.p.cm]||mat).plastic;if(pl)add('cdef-'+x.ref,`${portName(x)} 變形`,`${e.d.toFixed(2)} mm`,`≤ ${L.defl} mm`,e.d/L.defl,`厚度至少 ${Math.ceil(x.p.t*Math.cbrt(e.d/L.defl))} mm，變形太大密封條會漏`);const k=[portName(x),x.p.t,e.s.toFixed(1)].join(),h=same.get(k);if(h){h.k++;h.c.name=h.base+' ×'+h.k;return}same.set(k,{k:1,base:`${portName(x)} 厚 ${x.p.t}${x.o.win?.k&&x.p.type!=='window'?e.corner?'（窗孔角落）':'（含視窗孔）':''}`});add('port-'+x.ref,same.get(k).base,`${e.s.toFixed(1)} MPa`,`≤ ${e.allow.toFixed(0)} MPa`,e.u,`${e.corner?'加大窗孔圓角，或':''}厚度至少 ${Math.ceil(e.tmin)} mm${sealD(x.o,x.p)>x.o.d+.5?`（以密封圈直徑 ${sealD(x.o,x.p).toFixed(0)} mm 計算）`:''}`);same.get(k).c=c.at(-1)});
   skin.openings.forEach((o,i)=>{const w=winOf(o,design.ports[i]);if(!w||design.skip?.cover)return;const e=coverEval({round:w.round,d:w.a,a:w.a,b:w.b},{type:'window',t:w.t,gm:w.gm},p,mat);add('win',`門上視窗(${PANES[w.gm].name}) ${w.round?'Ø'+w.a:w.a+'×'+w.b} 厚 ${w.t}`,`${e.s.toFixed(1)} MPa`,`≤ ${e.allow} MPa`,e.u,`視窗厚度至少 ${Math.ceil(e.tmin)} mm`)});
   if(pd)add('pump','抽氣到目標壓力',pd.tTarget?fmtT(pd.tTarget):'達不到',`≤ ${L.time} 分`,pd.tTarget?pd.tTarget/60/L.time:9,'加大抽速或管徑、縮短管長、改善表面處理');
   return c}
@@ -140,8 +152,9 @@ export function advice(skin,D,pd){const a=[],L=portList(skin,D),P=D.press.target
   const el=L.filter(x=>fam(x)&&fam(x)!=='CF');if(P<1e-6&&el.length)add('warn',`目標壓力低於 O-ring 接頭常見極限(約 10⁻⁶ Pa),但有 ${el.length} 處是 O-ring 法蘭，建議改 CF`,'port',S_SEAL);
   if(D.pump.surf==='bake'&&el.length)add('warn','設定了 150°C 烘烤:FKM O-ring 一般上限約 150°C，建議 CF 或降低烘烤溫度','port',S_SEAL);
   const S=D.pump.hv?D.pump.S2:D.pump.S1/3.6;if(pd&&pd.Seff<S*.5)add('warn',`管路與抽氣口只留下 ${(pd.Seff/S*100).toFixed(0)}% 的泵浦抽速。加大口徑或縮短管長，比換大泵有效`,'pump');
-  if(D.weld.seam.type!=='full')add('warn','板接縫不是全滲透，真空側容易留下夾縫(虛漏)','weld',S_WELD);
-  if(D.ribs.some(r=>r.on!==false)&&['fillet2','full'].includes(D.weld.rib.type))add('info','外側補強焊建議用間斷焊：方便氦氣測漏，也不會封住氣體','weld',S_PF);
+  const M=MATERIALS[D.mat];if(M.plastic){add('warn','破裂時會往內爆裂並噴出碎片：請加防護罩或貼防爆膜，操作時戴護目鏡；有刮傷、白霧或細裂紋就停用','model');add(M===MATERIALS.pmma?'warn':'info',`${M===MATERIALS.pmma?'不可用酒精、丙酮擦拭，會產生細裂紋':'避免丙酮與鹼性清潔劑'}；用清水加中性清潔劑。使用溫度建議 40°C 以下`,'plate');if(P<1)add('warn','塑膠會持續放出水氣，目標低於 1 Pa 通常很難達到，建議改金屬腔體','pump');add('info','容許應力、長時間剛性折減與膠合效率是初步設計值，請以板材與接著劑供應商資料確認，並先做耐壓試驗','plate')}
+  if(!M.plastic&&D.weld.seam.type!=='full')add('warn','板接縫不是全滲透，真空側容易留下夾縫(虛漏)','weld',S_WELD);
+  if(!M.plastic&&D.ribs.some(r=>r.on!==false)&&['fillet2','full'].includes(D.weld.rib.type))add('info','外側補強焊建議用間斷焊：方便氦氣測漏，也不會封住氣體','weld',S_PF);
   for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const x=L[i],y=L[j],f=flg(x.p),g=flg(y.p);if(!f||!g||x.o.n.reduce((s,v,k)=>s+v*y.o.n[k],0)<.9)continue;const d=Math.hypot(...x.o.c.map((v,k)=>v-y.o.c[k])),gap=d-(f.od+g.od)/2;if(gap<15)add('warn',`${portName(x)} 與 ${portName(y)} ${gap<0?'法蘭重疊 '+(-gap).toFixed(0):'間隙只有 '+gap.toFixed(0)} mm，扳手或卡箍放不進去`,'port')}
   D.extra.forEach((e,i)=>{const f=flg(e),q=skin.faces[e.face];if(f)for(let k=0;k<3;k++)if(Math.abs(q.n[k])<.3&&(e.c[k]-f.od/2<q.lo[k]||e.c[k]+f.od/2>q.hi[k])){add('info',`新增接管 ${i+1} 的法蘭外徑超出板面，請確認不會與轉角或鄰面干涉`,'port');break}});
   const un=L.filter(x=>x.o.round&&!flg(x.p)&&!x.o.cover&&x.p.type!=='off');if(un.length)add('info',`${un.length} 個圓形開口還沒指定標準法蘭`,'port');
