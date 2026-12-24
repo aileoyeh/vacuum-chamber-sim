@@ -1,0 +1,145 @@
+{
+ "name": "R022_billet",
+ "seed": 2026,
+ "index": 22,
+ "attempt": 0,
+ "units": "mm",
+ "params": {
+  "W": 520,
+  "D": 520,
+  "H": 270,
+  "wall": 50,
+  "floor": 30,
+  "lid_t": 35,
+  "round_cavity": true
+ },
+ "parts": [
+  {
+   "name": "body",
+   "volume_mm3": 39495225.491,
+   "area_mm2": 1447858.268,
+   "center_of_mass": [
+    1.0067,
+    0.1435,
+    122.1321
+   ],
+   "bbox_min": [
+    -260.0,
+    -260.0,
+    0.0
+   ],
+   "bbox_max": [
+    260.0,
+    260.0,
+    270.0
+   ],
+   "n_faces": 77,
+   "n_edges": 125
+  },
+  {
+   "name": "lid",
+   "volume_mm3": 9429484.704,
+   "area_mm2": 625950.229,
+   "center_of_mass": [
+    -0.0,
+    -0.0,
+    287.499
+   ],
+   "bbox_min": [
+    -260.0,
+    -260.0,
+    270.0
+   ],
+   "bbox_max": [
+    260.0,
+    260.0,
+    305.0
+   ],
+   "n_faces": 29,
+   "n_edges": 66
+  }
+ ],
+ "fluid": {
+  "volume_mm3": 33456668.167,
+  "area_mm2": 611649.655,
+  "center_of_mass": [
+   -1.115,
+   -0.1487,
+   150.0262
+  ],
+  "bbox_min": [
+   -258.7,
+   -257.0,
+   30.0
+  ],
+  "bbox_max": [
+   257.0,
+   210.0,
+   302.0
+  ],
+  "n_faces": 11,
+  "n_edges": 17
+ },
+ "openings": [
+  {
+   "type": "circle",
+   "center": [
+    257.0,
+    0.0,
+    150.0
+   ],
+   "normal": [
+    1.0,
+    0.0,
+    -0.0
+   ],
+   "area_mm2": 201.0619,
+   "diameter": 16.0
+  },
+  {
+   "type": "circle",
+   "center": [
+    -258.7,
+    0.0,
+    150.0
+   ],
+   "normal": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "area_mm2": 3421.1944,
+   "diameter": 66.0
+  },
+  {
+   "type": "circle",
+   "center": [
+    -0.0,
+    -257.0,
+    150.0
+   ],
+   "normal": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "area_mm2": 452.3893,
+   "diameter": 24.0
+  },
+  {
+   "type": "circle",
+   "center": [
+    0.0,
+    -0.0,
+    302.0
+   ],
+   "normal": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "area_mm2": 201.0619,
+   "diameter": 16.0
+  }
+ ]
+}

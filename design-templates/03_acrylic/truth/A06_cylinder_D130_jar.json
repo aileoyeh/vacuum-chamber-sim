@@ -1,0 +1,192 @@
+{
+ "name": "A06_cylinder_D130_jar",
+ "units": "mm",
+ "params": {
+  "type": "acrylic cylinder",
+  "ID": 130,
+  "H": 200,
+  "t": 10,
+  "buckling_SF": 75.5
+ },
+ "hand_calc": [
+  {
+   "item": "管",
+   "what": "壓克力管 環向",
+   "t": 10,
+   "stress_MPa": 0.76,
+   "deflection_mm": 0.019
+  },
+  {
+   "item": "上蓋",
+   "what": "壓克力蓋",
+   "t": 20,
+   "stress_MPa": 1.57,
+   "deflection_mm": 0.064
+  },
+  {
+   "item": "底板",
+   "what": "鋁底",
+   "t": 15,
+   "stress_MPa": 2.75,
+   "deflection_mm": 0.007
+  }
+ ],
+ "parts": [
+  {
+   "name": "acrylic_tube",
+   "volume_mm3": 879645.943,
+   "area_mm2": 184725.648,
+   "center_of_mass": [
+    0.0,
+    -0.0,
+    100.0
+   ],
+   "bbox_min": [
+    -75.0,
+    -75.0,
+    0.0
+   ],
+   "bbox_max": [
+    75.0,
+    75.0,
+    200.0
+   ],
+   "n_faces": 4,
+   "n_edges": 6
+  },
+  {
+   "name": "base",
+   "volume_mm3": 348080.954,
+   "area_mm2": 65230.587,
+   "center_of_mass": [
+    -0.0,
+    -0.0,
+    -8.1347
+   ],
+   "bbox_min": [
+    -87.0,
+    -87.0,
+    -45.0
+   ],
+   "bbox_max": [
+    87.0,
+    87.0,
+    0.0
+   ],
+   "n_faces": 16,
+   "n_edges": 28
+  },
+  {
+   "name": "lid",
+   "volume_mm3": 469992.942,
+   "area_mm2": 60865.216,
+   "center_of_mass": [
+    -0.0,
+    -0.0,
+    210.1027
+   ],
+   "bbox_min": [
+    -87.0,
+    -87.0,
+    200.0
+   ],
+   "bbox_max": [
+    87.0,
+    87.0,
+    220.0
+   ],
+   "n_faces": 7,
+   "n_edges": 9
+  },
+  {
+   "name": "knob",
+   "volume_mm3": 10932.742,
+   "area_mm2": 3116.46,
+   "center_of_mass": [
+    0.0,
+    -0.0,
+    240.1724
+   ],
+   "bbox_min": [
+    -14.0,
+    -14.0,
+    220.0
+   ],
+   "bbox_max": [
+    14.0,
+    14.0,
+    250.0
+   ],
+   "n_faces": 5,
+   "n_edges": 6
+  }
+ ],
+ "fluid": {
+  "volume_mm3": 2676926.91,
+  "area_mm2": 112506.716,
+  "center_of_mass": [
+   -0.0,
+   0.0,
+   99.0094
+  ],
+  "bbox_min": [
+   -65.0,
+   -65.0,
+   -42.0
+  ],
+  "bbox_max": [
+   65.0,
+   65.0,
+   200.0
+  ],
+  "n_faces": 9,
+  "n_edges": 12
+ },
+ "openings": [
+  {
+   "type": "circle",
+   "center": [
+    -40.0,
+    0.0,
+    -15.0
+   ],
+   "normal": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "area_mm2": 109.3588,
+   "diameter": 11.8
+  },
+  {
+   "type": "circle",
+   "center": [
+    0.0,
+    0.0,
+    -42.0
+   ],
+   "normal": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "area_mm2": 452.3893,
+   "diameter": 24.0
+  },
+  {
+   "type": "circle",
+   "center": [
+    40.0,
+    0.0,
+    -15.0
+   ],
+   "normal": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "area_mm2": 109.3588,
+   "diameter": 11.8
+  }
+ ]
+}

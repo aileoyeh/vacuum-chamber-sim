@@ -1,0 +1,411 @@
+{
+ "name": "A02_cube200_front_door",
+ "units": "mm",
+ "params": {
+  "type": "acrylic box",
+  "W": 200,
+  "D": 200,
+  "H": 200,
+  "t": 15
+ },
+ "hand_calc": [
+  {
+   "item": "x+",
+   "what": "壓克力壁",
+   "t": 15,
+   "stress_MPa": 5.18,
+   "deflection_mm": 0.709
+  },
+  {
+   "item": "x-",
+   "what": "壓克力壁",
+   "t": 15,
+   "stress_MPa": 5.18,
+   "deflection_mm": 0.709
+  },
+  {
+   "item": "y+",
+   "what": "壓克力壁",
+   "t": 15,
+   "stress_MPa": 5.18,
+   "deflection_mm": 0.709
+  },
+  {
+   "item": "y-",
+   "what": "壓克力蓋",
+   "t": 18,
+   "stress_MPa": 4.04,
+   "deflection_mm": 0.518
+  },
+  {
+   "item": "z+",
+   "what": "壓克力壁",
+   "t": 15,
+   "stress_MPa": 5.18,
+   "deflection_mm": 0.709
+  },
+  {
+   "item": "z-",
+   "what": "壓克力壁",
+   "t": 15,
+   "stress_MPa": 5.18,
+   "deflection_mm": 0.709
+  }
+ ],
+ "parts": [
+  {
+   "name": "acrylic_body",
+   "volume_mm3": 3358644.06,
+   "area_mm2": 469105.122,
+   "center_of_mass": [
+    0.0292,
+    25.6057,
+    -0.0136
+   ],
+   "bbox_min": [
+    -115.0,
+    -100.0,
+    -115.0
+   ],
+   "bbox_max": [
+    115.0,
+    115.0,
+    115.0
+   ],
+   "n_faces": 32,
+   "n_edges": 81
+  },
+  {
+   "name": "door_yn",
+   "volume_mm3": 952200.0,
+   "area_mm2": 122360.0,
+   "center_of_mass": [
+    0.0,
+    -109.0,
+    0.0
+   ],
+   "bbox_min": [
+    -115.0,
+    -118.0,
+    -115.0
+   ],
+   "bbox_max": [
+    115.0,
+    -100.0,
+    115.0
+   ],
+   "n_faces": 6,
+   "n_edges": 12
+  },
+  {
+   "name": "hinge_body_1",
+   "volume_mm3": 44305.575,
+   "area_mm2": 10439.186,
+   "center_of_mass": [
+    127.4232,
+    -87.8848,
+    -60.0
+   ],
+   "bbox_min": [
+    115.0,
+    -112.0,
+    -90.0
+   ],
+   "bbox_max": [
+    139.0,
+    -70.0,
+    -30.0
+   ],
+   "n_faces": 14,
+   "n_edges": 36
+  },
+  {
+   "name": "hinge_door_1",
+   "volume_mm3": 10434.513,
+   "area_mm2": 3340.442,
+   "center_of_mass": [
+    127.4398,
+    -100.2741,
+    -60.0
+   ],
+   "bbox_min": [
+    115.0,
+    -112.0,
+    -70.0
+   ],
+   "bbox_max": [
+    139.0,
+    -88.0,
+    -50.0
+   ],
+   "n_faces": 9,
+   "n_edges": 21
+  },
+  {
+   "name": "hinge_pin_1",
+   "volume_mm3": 1696.46,
+   "area_mm2": 1187.522,
+   "center_of_mass": [
+    129.0,
+    -100.0,
+    -60.0
+   ],
+   "bbox_min": [
+    126.0,
+    -103.0,
+    -90.0
+   ],
+   "bbox_max": [
+    132.0,
+    -97.0,
+    -30.0
+   ],
+   "n_faces": 3,
+   "n_edges": 3
+  },
+  {
+   "name": "hinge_body_2",
+   "volume_mm3": 44305.575,
+   "area_mm2": 10439.186,
+   "center_of_mass": [
+    127.4232,
+    -87.8848,
+    60.0
+   ],
+   "bbox_min": [
+    115.0,
+    -112.0,
+    30.0
+   ],
+   "bbox_max": [
+    139.0,
+    -70.0,
+    90.0
+   ],
+   "n_faces": 14,
+   "n_edges": 36
+  },
+  {
+   "name": "hinge_door_2",
+   "volume_mm3": 10434.513,
+   "area_mm2": 3340.442,
+   "center_of_mass": [
+    127.4398,
+    -100.2741,
+    60.0
+   ],
+   "bbox_min": [
+    115.0,
+    -112.0,
+    50.0
+   ],
+   "bbox_max": [
+    139.0,
+    -88.0,
+    70.0
+   ],
+   "n_faces": 9,
+   "n_edges": 21
+  },
+  {
+   "name": "hinge_pin_2",
+   "volume_mm3": 1696.46,
+   "area_mm2": 1187.522,
+   "center_of_mass": [
+    129.0,
+    -100.0,
+    60.0
+   ],
+   "bbox_min": [
+    126.0,
+    -103.0,
+    30.0
+   ],
+   "bbox_max": [
+    132.0,
+    -97.0,
+    90.0
+   ],
+   "n_faces": 3,
+   "n_edges": 3
+  },
+  {
+   "name": "knob",
+   "volume_mm3": 10932.742,
+   "area_mm2": 3116.46,
+   "center_of_mass": [
+    -100.0,
+    -138.1724,
+    -0.0
+   ],
+   "bbox_min": [
+    -114.0,
+    -148.0,
+    -14.0
+   ],
+   "bbox_max": [
+    -86.0,
+    -118.0,
+    14.0
+   ],
+   "n_faces": 5,
+   "n_edges": 6
+  },
+  {
+   "name": "foot_1",
+   "volume_mm3": 4712.389,
+   "area_mm2": 1570.796,
+   "center_of_mass": [
+    95.0,
+    95.0,
+    -122.5
+   ],
+   "bbox_min": [
+    85.0,
+    85.0,
+    -130.0
+   ],
+   "bbox_max": [
+    105.0,
+    105.0,
+    -115.0
+   ],
+   "n_faces": 3,
+   "n_edges": 3
+  },
+  {
+   "name": "foot_2",
+   "volume_mm3": 4712.389,
+   "area_mm2": 1570.796,
+   "center_of_mass": [
+    95.0,
+    -95.0,
+    -122.5
+   ],
+   "bbox_min": [
+    85.0,
+    -105.0,
+    -130.0
+   ],
+   "bbox_max": [
+    105.0,
+    -85.0,
+    -115.0
+   ],
+   "n_faces": 3,
+   "n_edges": 3
+  },
+  {
+   "name": "foot_3",
+   "volume_mm3": 4712.389,
+   "area_mm2": 1570.796,
+   "center_of_mass": [
+    -95.0,
+    95.0,
+    -122.5
+   ],
+   "bbox_min": [
+    -105.0,
+    85.0,
+    -130.0
+   ],
+   "bbox_max": [
+    -85.0,
+    105.0,
+    -115.0
+   ],
+   "n_faces": 3,
+   "n_edges": 3
+  },
+  {
+   "name": "foot_4",
+   "volume_mm3": 4712.389,
+   "area_mm2": 1570.796,
+   "center_of_mass": [
+    -95.0,
+    -95.0,
+    -122.5
+   ],
+   "bbox_min": [
+    -105.0,
+    -105.0,
+    -130.0
+   ],
+   "bbox_max": [
+    -85.0,
+    -85.0,
+    -115.0
+   ],
+   "n_faces": 3,
+   "n_edges": 3
+  }
+ ],
+ "fluid": {
+  "volume_mm3": 8004193.084,
+  "area_mm2": 241526.814,
+  "center_of_mass": [
+   -0.0123,
+   0.0441,
+   0.0057
+  ],
+  "bbox_min": [
+   -115.0,
+   -100.0,
+   -100.0
+  ],
+  "bbox_max": [
+   100.0,
+   115.0,
+   100.0
+  ],
+  "n_faces": 12,
+  "n_edges": 21
+ },
+ "openings": [
+  {
+   "type": "circle",
+   "center": [
+    -115.0,
+    0.0,
+    50.0
+   ],
+   "normal": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "area_mm2": 60.8212,
+   "diameter": 8.8
+  },
+  {
+   "type": "circle",
+   "center": [
+    -50.0,
+    115.0,
+    -0.0
+   ],
+   "normal": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "area_mm2": 109.3588,
+   "diameter": 11.8
+  },
+  {
+   "type": "circle",
+   "center": [
+    50.0,
+    115.0,
+    -0.0
+   ],
+   "normal": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "area_mm2": 109.3588,
+   "diameter": 11.8
+  }
+ ]
+}

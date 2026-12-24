@@ -1,0 +1,294 @@
+{
+ "name": "A05_long400_alu_ends",
+ "units": "mm",
+ "params": {
+  "type": "acrylic box",
+  "W": 400,
+  "D": 200,
+  "H": 150,
+  "t": 20
+ },
+ "hand_calc": [
+  {
+   "item": "x+",
+   "what": "鋁蓋",
+   "t": 12,
+   "stress_MPa": 7.72,
+   "deflection_mm": 0.041
+  },
+  {
+   "item": "x-",
+   "what": "鋁蓋",
+   "t": 12,
+   "stress_MPa": 7.72,
+   "deflection_mm": 0.041
+  },
+  {
+   "item": "y+",
+   "what": "壓克力壁",
+   "t": 20,
+   "stress_MPa": 3.87,
+   "deflection_mm": 0.269
+  },
+  {
+   "item": "y-",
+   "what": "壓克力壁",
+   "t": 20,
+   "stress_MPa": 3.87,
+   "deflection_mm": 0.269
+  },
+  {
+   "item": "z+",
+   "what": "壓克力壁",
+   "t": 20,
+   "stress_MPa": 6.18,
+   "deflection_mm": 0.75
+  },
+  {
+   "item": "z-",
+   "what": "壓克力壁",
+   "t": 20,
+   "stress_MPa": 6.18,
+   "deflection_mm": 0.75
+  }
+ ],
+ "parts": [
+  {
+   "name": "acrylic_body",
+   "volume_mm3": 6215385.072,
+   "area_mm2": 667310.195,
+   "center_of_mass": [
+    0.0,
+    -0.0387,
+    -0.0141
+   ],
+   "bbox_min": [
+    -200.0,
+    -120.0,
+    -95.0
+   ],
+   "bbox_max": [
+    200.0,
+    120.0,
+    95.0
+   ],
+   "n_faces": 87,
+   "n_edges": 183
+  },
+  {
+   "name": "bolt_xp",
+   "volume_mm3": 547588.042,
+   "area_mm2": 115513.633,
+   "center_of_mass": [
+    206.6429,
+    -0.0,
+    -0.0
+   ],
+   "bbox_min": [
+    200.0,
+    -120.0,
+    -95.0
+   ],
+   "bbox_max": [
+    242.0,
+    120.0,
+    95.0
+   ],
+   "n_faces": 30,
+   "n_edges": 68
+  },
+  {
+   "name": "bolt_xn",
+   "volume_mm3": 544907.738,
+   "area_mm2": 111681.828,
+   "center_of_mass": [
+    -206.6076,
+    -0.0,
+    0.0
+   ],
+   "bbox_min": [
+    -242.0,
+    -120.0,
+    -95.0
+   ],
+   "bbox_max": [
+    -200.0,
+    120.0,
+    95.0
+   ],
+   "n_faces": 23,
+   "n_edges": 55
+  },
+  {
+   "name": "foot_1",
+   "volume_mm3": 4712.389,
+   "area_mm2": 1570.796,
+   "center_of_mass": [
+    195.0,
+    95.0,
+    -102.5
+   ],
+   "bbox_min": [
+    185.0,
+    85.0,
+    -110.0
+   ],
+   "bbox_max": [
+    205.0,
+    105.0,
+    -95.0
+   ],
+   "n_faces": 3,
+   "n_edges": 3
+  },
+  {
+   "name": "foot_2",
+   "volume_mm3": 4712.389,
+   "area_mm2": 1570.796,
+   "center_of_mass": [
+    195.0,
+    -95.0,
+    -102.5
+   ],
+   "bbox_min": [
+    185.0,
+    -105.0,
+    -110.0
+   ],
+   "bbox_max": [
+    205.0,
+    -85.0,
+    -95.0
+   ],
+   "n_faces": 3,
+   "n_edges": 3
+  },
+  {
+   "name": "foot_3",
+   "volume_mm3": 4712.389,
+   "area_mm2": 1570.796,
+   "center_of_mass": [
+    -195.0,
+    95.0,
+    -102.5
+   ],
+   "bbox_min": [
+    -205.0,
+    85.0,
+    -110.0
+   ],
+   "bbox_max": [
+    -185.0,
+    105.0,
+    -95.0
+   ],
+   "n_faces": 3,
+   "n_edges": 3
+  },
+  {
+   "name": "foot_4",
+   "volume_mm3": 4712.389,
+   "area_mm2": 1570.796,
+   "center_of_mass": [
+    -195.0,
+    -95.0,
+    -102.5
+   ],
+   "bbox_min": [
+    -205.0,
+    -105.0,
+    -110.0
+   ],
+   "bbox_max": [
+    -185.0,
+    -85.0,
+    -95.0
+   ],
+   "n_faces": 3,
+   "n_edges": 3
+  }
+ ],
+ "fluid": {
+  "volume_mm3": 12081704.028,
+  "area_mm2": 351278.318,
+  "center_of_mass": [
+   -0.1625,
+   0.0199,
+   0.0072
+  ],
+  "bbox_min": [
+   -239.0,
+   -100.0,
+   -75.0
+  ],
+  "bbox_max": [
+   239.0,
+   120.0,
+   75.0
+  ],
+  "n_faces": 14,
+  "n_edges": 24
+ },
+ "openings": [
+  {
+   "type": "circle",
+   "center": [
+    -239.0,
+    0.0,
+    -0.0
+   ],
+   "normal": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "area_mm2": 1134.1149,
+   "diameter": 38.0
+  },
+  {
+   "type": "circle",
+   "center": [
+    0.0,
+    120.0,
+    40.0
+   ],
+   "normal": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "area_mm2": 109.3588,
+   "diameter": 11.8
+  },
+  {
+   "type": "circle",
+   "center": [
+    239.0,
+    50.0,
+    -0.0
+   ],
+   "normal": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "area_mm2": 452.3893,
+   "diameter": 24.0
+  },
+  {
+   "type": "circle",
+   "center": [
+    239.0,
+    -50.0,
+    -0.0
+   ],
+   "normal": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "area_mm2": 452.3893,
+   "diameter": 24.0
+  }
+ ]
+}

@@ -1,0 +1,48 @@
+﻿型號,部位,說明,厚度mm,應力MPa,撓度mm
+A01_cube150_top_lid,x+,壓克力壁,12,4.55,0.438
+A01_cube150_top_lid,x-,壓克力壁,12,4.55,0.438
+A01_cube150_top_lid,y+,壓克力壁,12,4.55,0.438
+A01_cube150_top_lid,y-,壓克力壁,12,4.55,0.438
+A01_cube150_top_lid,z+,壓克力蓋,15,3.4,0.305
+A01_cube150_top_lid,z-,壓克力壁,12,4.55,0.438
+A02_cube200_front_door,x+,壓克力壁,15,5.18,0.709
+A02_cube200_front_door,x-,壓克力壁,15,5.18,0.709
+A02_cube200_front_door,y+,壓克力壁,15,5.18,0.709
+A02_cube200_front_door,y-,壓克力蓋,18,4.04,0.518
+A02_cube200_front_door,z+,壓克力壁,15,5.18,0.709
+A02_cube200_front_door,z-,壓克力壁,15,5.18,0.709
+A03_cube300_front_door,x+,壓克力壁,20,6.55,1.515
+A03_cube300_front_door,x-,壓克力壁,20,6.55,1.515
+A03_cube300_front_door,y+,壓克力壁,20,6.55,1.515
+A03_cube300_front_door,y-,壓克力蓋,25,4.53,0.907
+A03_cube300_front_door,z+,壓克力壁,20,6.55,1.515
+A03_cube300_front_door,z-,壓克力壁,20,6.55,1.515
+A04_flat300_degas_tray,x+,壓克力壁,20,1.81,0.056
+A04_flat300_degas_tray,x-,壓克力壁,20,1.81,0.056
+A04_flat300_degas_tray,y+,壓克力壁,20,1.81,0.056
+A04_flat300_degas_tray,y-,壓克力壁,20,1.81,0.056
+A04_flat300_degas_tray,z+,壓克力蓋,25,4.53,0.907
+A04_flat300_degas_tray,z-,壓克力壁,20,6.55,1.515
+A05_long400_alu_ends,x+,鋁蓋,12,7.72,0.041
+A05_long400_alu_ends,x-,鋁蓋,12,7.72,0.041
+A05_long400_alu_ends,y+,壓克力壁,20,3.87,0.269
+A05_long400_alu_ends,y-,壓克力壁,20,3.87,0.269
+A05_long400_alu_ends,z+,壓克力壁,20,6.18,0.75
+A05_long400_alu_ends,z-,壓克力壁,20,6.18,0.75
+A06_cylinder_D130_jar,管,壓克力管 環向,10,0.76,0.019
+A06_cylinder_D130_jar,上蓋,壓克力蓋,20,1.57,0.064
+A06_cylinder_D130_jar,底板,鋁底,15,2.75,0.007
+A07_cylinder_D200_jar,管,壓克力管 環向,10,1.11,0.041
+A07_cylinder_D200_jar,上蓋,壓克力蓋,25,2.26,0.167
+A07_cylinder_D200_jar,底板,鋁底,15,6.2,0.035
+A08_cylinder_D180_tie_rod,管,壓克力管 環向,10,1.01,0.034
+A08_cylinder_D180_tie_rod,上蓋,鋁蓋,15,5.07,0.024
+A08_cylinder_D180_tie_rod,底板,鋁底,15,5.07,0.024
+A09_dome_D250_bell,球罩,壓克力 薄膜,10,0.68,0.019
+A09_dome_D250_bell,底板,鋁底,15,10.71,0.106
+A10_inline_pass_through,x+,鋁蓋,20,1.87,0.003
+A10_inline_pass_through,x-,鋁蓋,20,1.87,0.003
+A10_inline_pass_through,y+,壓克力壁,20,1.68,0.052
+A10_inline_pass_through,y-,壓克力壁,20,1.68,0.052
+A10_inline_pass_through,z+,壓克力壁,20,4.01,0.442
+A10_inline_pass_through,z-,壓克力壁,20,4.01,0.442
