@@ -20,7 +20,7 @@ onmessage=async({data:{id,cmd,...a}})=>{const p=prog(id);try{
     p('解析 STEP，檔案較大時需要十幾秒',.3);const r=occt.ReadStepFile(new Uint8Array(a.buf),{linearUnit:'millimeter',linearDeflectionType:'absolute_value',linearDeflection:.6,angularDeflection:.25});
     if(!r.success||!r.meshes.length)throw Error('無法讀取這個 STEP 檔，請確認是 AP203/AP214/AP242 的實體模型');
     const ms=r.meshes.map(m=>({name:m.name,color:m.color,position:m.attributes.position.array,normal:m.attributes.normal?.array,index:m.index.array,faces:m.brep_faces}));
-    p(ms.length>1?`合併 ${ms.length} 個零件並辨識腔體，大型組合件約需 10–30 秒`:'辨識真空側壁面與開口',.7);if(ms.length>1&&!MF)try{MF=await initM({locateFile:f=>new URL('../vendor/'+f,import.meta.url).href});MF.setup()}catch{}
+    p(ms.length>1?`合併 ${ms.length} 個零件並辨識腔體，大型組合件約需 10–30 秒`:'辨識真空側壁面與開口',.7);if(ms.length>1&&!MF)try{const m=await initM({locateFile:f=>new URL('../vendor/'+f,import.meta.url).href});m.setup();MF=m}catch(e){throw Error('零件合併核心載入失敗，請重新整理後再開一次檔案（'+(e?.message||e)+'）')}
     skin=extractSkin(ms,MF,a.roles);lastMs=ms;cache={};postMessage({id,ok:{skin,meshes:ms}})}
   else if(cmd==='reskin'){p('依新的零件角色重新判讀',.3);const s=extractSkin(lastMs,MF,a.roles);if(skin.mode==='wall'&&(s.mode!=='wall'||s.faces.length<3||s.volume<skin.volume*.1))throw Error('這樣指定組不出封閉的腔體，已還原原本的角色');skin=s;cache={};postMessage({id,ok:{skin}})}
   else if(cmd==='mesh'){const m=model(a.design,a.design.mesh,p),len=w=>w.edges.reduce((s,[i,j])=>s+Math.hypot(m.P[3*i]-m.P[3*j],m.P[3*i+1]-m.P[3*j+1],m.P[3*i+2]-m.P[3*j+2]),0);postMessage({id,ok:{P:m.P,welds:m.welds.map(({elems,...w})=>({...w,len:len(w),t:w.t?w.t:w.face!==undefined?m.regions[w.face].t:m.regions[m.R[elems[0]]].t}))}})}

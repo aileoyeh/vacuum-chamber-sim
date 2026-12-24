@@ -5,6 +5,8 @@
 ## 執行
 `npm start` 後開啟 http://localhost:8080 (需以網頁伺服器開啟,不能直接雙擊 index.html)
 
+離線單檔版:`node tools/offline.mjs` 產生 `dist/真空腔設計模擬_離線版.html`,雙擊即可使用(測試:`OFFLINE=<檔案> node test/ui.mjs main`)
+
 ## 結構
 | 檔案 | 內容 |
 |---|---|
