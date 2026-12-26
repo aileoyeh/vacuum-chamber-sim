@@ -19,4 +19,4 @@ Gmsh 10 節點四面體 + CalculiX,由 `tools/solid/check.mjs` 自動產生。�
 ## 抽氣與法蘭
 - 粗抽時間:4 個案例和獨立數值解(scipy LSODA、Knudsen 過渡流、泵浦入口流量平衡)相差 −0.6% 到 +3.6%。
 - 短粗管(長度 ≤ 2 倍管徑)黏滯流導比不計入口損失的 Hagen–Poiseuille 低約 40%,因為本工具計入入口損失,偏保守。
-- KF、ISO-K、ISO-F、CF 的外徑、螺栓圓、孔數、厚度與 Leybold Full Line Catalog 2025/02 一致。JIS 的管徑欄位仍待核對。
+- KF、ISO-K、ISO-F、CF 的外徑、螺栓圓、孔數、厚度與 Leybold Full Line Catalog 2025/02 一致。JIS VG20–VG300 的外徑、厚度、螺栓圓、孔數、孔徑與配管外徑和八光產業尺寸表一致;管內徑依管材壁厚而定,介面仍標示待核對。
