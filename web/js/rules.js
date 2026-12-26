@@ -118,6 +118,8 @@ export function summarize(model,res,skin,design){
   const hot=mat.hazSy&&!design.skip?.weld?weldNear(model,design,25):null;
   for(const[reg,L]of by){L.sort((a,b)=>b[0]-a[0]);const k=regions[reg].type==='rib'?'rib':'main',toe=find(L,0);let far=find(L,1);if(!far.v)far=toe.v?toe:{v:L[0][0],elem:L[0][1],region:reg,node:T[3*L[0][1]]};if(far.v>o[k].v)o[k]=far;
     if(toe.v>o.joint.v)o.joint={...toe,raw:o.joint.raw};o.joint.raw=Math.max(o.joint.raw,L[0][0]);if(hot){const z=find(L,0,hot);if(z.v>o.haz.v)o.haz=z}}
+  // 塑膠沒有延性:圓孔邊緣的應力集中另外估。取孔中心 1–1.6 倍孔徑處的板應力 × 2(雙向彎曲的集中係數上限,實體元素對照約 1.6)
+  if(mat.plastic)for(const x of portList(skin,design)){const q=x.o;if(!q.round||q.cover||x.p.type==='off')continue;for(const hi of[1.6,2.4]){let hit=false;for(let e=0;e<n;e++){const g=regions[R[e]];if(g.type!=='wall'||skin.faces[g.face].tube||!skin.faces[g.face].planar||Math.abs(skin.faces[g.face].n.reduce((a,v,k)=>a+v*q.n[k],0))<.9)continue;const c=[0,1,2].map(k=>(P[3*T[3*e]+k]+P[3*T[3*e+1]+k]+P[3*T[3*e+2]+k])/3-q.c[k]),z=c[0]*q.n[0]+c[1]*q.n[1]+c[2]*q.n[2],r=Math.sqrt(Math.max(0,c[0]*c[0]+c[1]*c[1]+c[2]*c[2]-z*z));if(Math.abs(z)>g.t*1.5+5||r<q.d||r>q.d*hi)continue;hit=true;const v=2*(sg(e,0)+sg(e,1)+sg(e,2))/3;if(v>(o.hole?.v||0))o.hole={v,node:T[3*e],elem:e,region:R[e],name:portName(x)}}if(hit)break}}
   o.mass=mass;o.lambda=res.lambda?.[0]??null;return o}
 /** 點是否在焊道旁 d mm 內 */
 function weldNear(model,design,d){const{P}=model,S=[];for(const w of model.welds)if(weldCfg(design,w).type!=='none')for(const[a,b]of w.edges)S.push([3*a,3*b]);return p=>S.some(([a,b])=>{let l=0,t=0;for(let i=0;i<3;i++){l+=(P[b+i]-P[a+i])**2;t+=(p[i]-P[a+i])*(P[b+i]-P[a+i])}t=Math.max(0,Math.min(1,t/l));let x=0;for(let i=0;i<3;i++)x+=(p[i]-P[a+i]-t*(P[b+i]-P[a+i]))**2;return x<d*d})}
@@ -131,6 +133,7 @@ export function checks(sum,res,model,skin,design,pd){
   const top=X?mat.allow*1.5:mat.hazSy&&!design.skip?.weld?mat.hazSy:mat.Sy;if(sum.joint.v)add('joint',X?'轉角接合處局部應力':'板與肋交接處局部應力',`${sum.joint.v.toFixed(1)} MPa`,`≤ ${top} MPa`,sum.joint.v/top,`${X?'壓克力沒有延性，轉角應力高容易產生細裂紋':'焊趾位置的應力'}。網格節點最高 ${sum.joint.raw.toFixed(0)} MPa，會隨網格變細而升高，不用來判定。加厚或在轉角加補強`);
   if(sum.haz.v)add('haz','焊道旁熱影響區強度',`${sum.haz.v.toFixed(1)} MPa`,`≤ ${(mat.hazSy/L.sf).toFixed(0)} MPa`,sum.haz.v/(mat.hazSy/L.sf),'這種鋁材焊後會變軟，焊道旁 25 mm 內改用焊後降伏強度。加厚，或改用 A5083');
   if(sum.local.v)add('local','接管根部局部應力',`${sum.local.v.toFixed(1)} MPa`,`≤ ${X?top:mat.Sy} MPa`,sum.local.v/(X?top:mat.Sy),'加厚接管，或在接管旁加補強板/肋材');
+  if(sum.hole?.v)add('hole','開孔邊緣應力（估算）',`${sum.hole.v.toFixed(1)} MPa`,`≤ ${top} MPa`,sum.hole.v/top,`${sum.hole.name} 的孔邊容易起裂。把孔移到靠近板邊、縮小孔徑，或加厚；孔邊要倒角拋光`);
   add('defl',X&&design.press.hold!=='short'?'最大變形（長時間後）':'最大變形',`${sum.u.v.toFixed(3)} mm`,`≤ ${L.defl} mm`,sum.u.v/L.defl,X?'加厚最有效：板厚加 25%，變形約減半':'加高肋材最有效：剛性與肋高三次方成正比');
   if(sum.lambda)add('buck','挫曲安全倍數',`${sum.lambda>999?'> 999':sum.lambda.toFixed(1)} 倍`,`≥ ${L.buck} 倍`,L.buck/sum.lambda,'縮短無支撐長度：增加環肋數量');
   let w=null;for(const x of res.welds){if(X&&x.kind==='seam'&&!x.tube)x.toe=Math.max(0,...(x.faces||[]).filter(f=>f!==(model.regions[x.region]||{}).face).map(f=>design.faces[f]?.t||0))/2;const e=weldEval(x,weldCfg(design,x),x.t||model.regions[x.region].t,mat);x.ev=e;if(!w||e.max>w.ev.max)w=x}
@@ -159,5 +162,7 @@ export function advice(skin,D,pd){const a=[],L=portList(skin,D),P=D.press.target
   D.extra.forEach((e,i)=>{const f=flg(e),q=skin.faces[e.face];if(f)for(let k=0;k<3;k++)if(Math.abs(q.n[k])<.3&&(e.c[k]-f.od/2<q.lo[k]||e.c[k]+f.od/2>q.hi[k])){add('info',`新增接管 ${i+1} 的法蘭外徑超出板面，請確認不會與轉角或鄰面干涉`,'port');break}});
   const un=L.filter(x=>x.o.round&&!flg(x.p)&&!x.o.cover&&x.p.type!=='off');if(un.length)add('info',`${un.length} 個圓形開口還沒指定標準法蘭`,'port');
   if(D.mat==='ss400'&&P<1e-3)add('warn','碳鋼出氣率高，高真空建議不鏽鋼或鋁','plate');
+  // 沒有剛性接管的大孔:計算時以封板補平,實體元素對照變形最多低估約三成(tools/solid,題庫 24)
+  const bigH=L.filter(x=>x.o.round&&!x.o.cover&&x.o.flush&&!x.p.nz&&skin.faces.some(f=>f.main&&f.planar&&f.n.reduce((s,v,k)=>s+v*x.o.n[k],0)>.9&&x.o.d>.25*[0,1,2].map(k=>f.hi[k]-f.lo[k]).sort((a,b)=>b-a)[1]));if(bigH.length)add('info',`${bigH.map(portName).join('、')} 的孔超過板寬的四分之一。若沒有裝剛性接管或厚盲板，實際變形可能比計算值大到約三成`,'port');
   D.ribs.forEach((r,i)=>{if(r.on!==false&&ribClash(r,skin,D).length)add('warn',`肋材 ${i+1} 會碰到開口的接管或法蘭`,'rib')});
   add('info','真空腔屬於外壓容器，必須同時檢查強度與挫曲；ASME 對 15 psi 以下外壓雖非強制，設計規則仍可採用','model',S_CODE);return a}

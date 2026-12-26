@@ -321,7 +321,7 @@ const onAct=e=>{if(e.target.closest('#mkd>summary'))mkOpen=!$('mkd').open;const 
 const toView=()=>{if(phone())scrollTo({top:0,behavior:'instant'})};
 /** 每個不足項目的位置與直接修正 */
 /** 判定項目 → 結果裡的位置 */
-const posOf=id=>{const s=out.sum;return{yield:s.main.v>=s.rib.v?s.main:s.rib,local:s.local,defl:s.u,joint:s.joint,haz:s.haz}[id]};
+const posOf=id=>{const s=out.sum;return{yield:s.main.v>=s.rib.v?s.main:s.rib,local:s.local,hole:s.hole,defl:s.u,joint:s.joint,haz:s.haz}[id]};
 const locOf=x=>{const q=posOf(x.id);if(!q?.v)return null;const g=out.model.regions[q.region];return{node:q.node,name:g.frame?'門框':g.type==='rib'?`肋材 ${D.ribs.findIndex(r=>r.id===g.rib)+1}`:g.type==='tube'?'補上的接管':skin.faces[g.face]?.name}};
 function portFix(x){const y=portList(skin,D).find(q=>'port-'+q.ref===x.id);if(!y)return null;const e=coverEval(y.o,y.p,D.press.atm*1e-6,matOf(D));return{y,t:STDT.find(t=>t>=e.tmin*1.02)||Math.ceil(e.tmin)}}
 /** 全部焊道的最大利用率(可換成假設的設定) */

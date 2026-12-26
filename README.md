@@ -22,6 +22,10 @@
 
 離線單檔版:`node tools/offline.mjs` 產生 `dist/真空腔設計模擬_離線版.html`,雙擊即可使用(測試:`OFFLINE=<檔案> node test/ui.mjs main`)
 
+## 複核與匯出
+- 壓克力腔可在「模型」頁匯出 STEP(AP214,解析曲面,每片板為獨立零件):`web/js/step.js`
+- 實體元素複核(厚板、壓克力腔):`node tools/solid/check.mjs [--mat a6061] [--h 12] [--nozzle] <STP|box300|cyl300|box400>`,需要 python3、gmsh、numpy、scipy、CalculiX(ccx)。結果見 `bench/accuracy/SOLID.md`
+
 ## 結構
 | 檔案 | 內容 |
 |---|---|
