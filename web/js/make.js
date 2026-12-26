@@ -18,6 +18,16 @@ export function suggestT(s,m,p,eff=.7){const E=m.E*m.creep,S=m.allow,up=x=>PLATE
   if(s.shape==='cyl')return{t:up(Math.max(.05*s.L,.05*s.L*(3.4*s.H/(1.1*s.L*4.6)*1500/E)**(1/2.5),.05*s.L*Math.sqrt(.85*4.9/(S*eff)))),tl:up(disc(s.L)),tb:up(disc(s.L))};
   const F=s.open==='front',t=up(F?Math.max(free(s.L,s.W),free(s.H,s.W),rect(s.L,s.H)):Math.max(free(s.L,s.H),free(s.W,s.H)));
   return{t,tl:up(F?rect(s.L,s.H):rect(s.L,s.W)),tb:F?t:up(Math.max(rect(s.L,s.W),t*.8))}}
+/** 腔體的板件清單,網格與 STEP 匯出共用。方板 {lo,hi},圓件 {r,z0,z1};ax 是孔的軸向,holes 為貫穿圓孔。T 可給各面目前的板厚 */
+export function parts(s,T={}){const t=k=>T[k]??s.t,tl=T.tl??s.tl,tb=T.zm??s.tb,h=s.H/2,L=[],box=(name,x0,x1,y0,y1,z0,z1,ax=2,holes=[])=>L.push({name,ax,lo:[x0,y0,z0],hi:[x1,y1,z1],holes});
+  const two=(c,span)=>{const q=Math.min(span*.25,Math.max(s.p1,s.p2)/2+60);return[{c:c(s.p2?-q:0),d:s.p1},...(s.p2?[{c:c(q),d:s.p2}]:[])]};
+  if(s.shape==='cyl'){const R=s.L/2,o=t('r');L.push({name:'圓筒',ax:2,r:R+o,z0:-h,z1:h,holes:[{c:[0,0,0],d:2*R}]},{name:'底板',ax:2,r:R+o+15,z0:-h-tb,z1:-h,holes:two(x=>[x,0,0],s.L*.8)},{name:'上蓋',ax:2,r:R+o+15,z0:h,z1:h+tl,holes:[]});return L}
+  const X=s.L/2,Y=s.W/2,F=s.open==='front',xm=-X-t('xm'),xp=X+t('xp'),yp=Y+t('yp'),y0=F?-Y:-Y-t('ym'),zt=h+t('zp');
+  // 板與板以平接:底、頂蓋住四周,左右夾後板,接縫都是整片板厚
+  box('底板',xm,xp,y0,yp,-h-tb,-h);if(F)box('頂板',xm,xp,y0,yp,h,zt);
+  box('左板',xm,-X,y0,yp,-h,h);box('右板',X,xp,y0,yp,-h,h);box('後板',-X,X,Y,yp,-h,h,1,two(x=>[x,0,0],s.L));
+  if(F)box('前門',xm,xp,-Y-tl,-Y,-h-tb,zt);else{box('前板',-X,X,y0,-Y,-h,h);box('上蓋',xm,xp,y0,yp,h,h+tl)}
+  return L}
 /** M:manifold 模組。回傳和 STEP 解析相同格式的零件網格 */
 export function make(s,M){const{Manifold:C}=M,out=[],col=[.75,.88,.93];
   const hole=(c,ax,d,L)=>{let q=C.cylinder(L,d/2,d/2,Math.max(24,Math.min(64,Math.round(d))),true);if(ax===1)q=q.rotate([90,0,0]);return q.translate(c)};
@@ -29,13 +39,8 @@ export function make(s,M){const{Manifold:C}=M,out=[],col=[.75,.88,.93];
       const Q=L.map(V),lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9];for(const q of Q)q.forEach((x,k)=>{lo[k]=Math.min(lo[k],x);hi[k]=Math.max(hi[k],x)});const c=lo.map((x,k)=>(x+hi[k])/2),rd=q=>{const d=q.map((x,k)=>k===ax?0:x-c[k]),l=Math.hypot(...d)||1;return d.map(x=>x/l)},m=Q[0].map((x,k)=>(x+Q[1][k]+Q[2][k])/3),sg=n?1:Math.sign(rd(m).reduce((s,x,k)=>s+x*f[k],0))||1;
       for(const q of Q){index.push(P.length/3);P.push(...q);N.push(...(n||rd(q).map(x=>x*sg)))}}out.push({name,color:col,position:P,normal:N,index,faces})};
   const cylAx=new Map(),cy=(c,ax,d,L)=>{const q=hole(c,ax,d,L);const id=q.getMesh().runOriginalID[0];cylAx.set(id,ax);return q};
-  const box=(x0,x1,y0,y1,z0,z1)=>C.cube([x1-x0,y1-y0,z1-z0]).translate([x0,y0,z0]);const{H,t,tl,tb}=s,h=H/2;
-  const two=(ax,y,z,span,L)=>{const q=Math.min(span*.25,Math.max(s.p1,s.p2)/2+60);return[cy([s.p2?-q:0,y,z],ax,s.p1,L),...(s.p2?[cy([q,y,z],ax,s.p2,L)]:[])]};
-  if(s.shape==='cyl'){const R=s.L/2,N=Math.max(64,Math.min(120,Math.round(R*.4))),rod=(r,z0,z1)=>{const q=C.cylinder(z1-z0,r,r,N,false).translate([0,0,z0]);cylAx.set(q.getMesh().runOriginalID[0],2);return q};
-    put('圓筒',rod(R+t,-h,h),[rod(R,-h-1,h+1)]);put('底板',rod(R+t+15,-h-tb,-h),two(2,0,-h-tb/2,s.L*.8,tb+20));put('上蓋',rod(R+t+15,h,h+tl));return out}
-  const X=s.L/2,Y=s.W/2,F=s.open==='front',y0=F?-Y:-Y-t;
-  // 板與板以平接:底、頂蓋住四周,左右夾後板,接縫都是整片板厚
-  put('底板',box(-X-t,X+t,y0,Y+t,-h-tb,-h));if(F)put('頂板',box(-X-t,X+t,y0,Y+t,h,h+t));
-  put('左板',box(-X-t,-X,y0,Y+t,-h,h));put('右板',box(X,X+t,y0,Y+t,-h,h));put('後板',box(-X,X,Y,Y+t,-h,h),two(1,Y+t/2,0,s.L,t+20));
-  if(F)put('前門',box(-X-t,X+t,-Y-tl,-Y,-h-tb,h+t));else{put('前板',box(-X,X,-Y-t,-Y,-h,h));put('上蓋',box(-X-t,X+t,-Y-t,Y+t,h,h+tl))}
+  for(const p of parts(s)){const disc=p.r!==undefined,a=p.ax,z0=disc?p.z0:p.lo[a],z1=disc?p.z1:p.hi[a],mid=(z0+z1)/2;
+    const rod=(r,x0,x1)=>{const N=Math.max(64,Math.min(120,Math.round((p.holes[0]?.d>s.p1+.1&&disc?p.holes[0].d/2:s.L/2)*.4))),q=C.cylinder(x1-x0,r,r,N,false).translate([0,0,x0]);cylAx.set(q.getMesh().runOriginalID[0],2);return q};
+    const bore=q=>disc&&q.d===s.L&&p.name==='圓筒'?rod(q.d/2,z0-1,z1+1):cy(q.c.map((x,k)=>k===a?mid:x),a,q.d,z1-z0+20);
+    put(p.name,disc?rod(p.r,z0,z1):C.cube(p.hi.map((x,k)=>x-p.lo[k])).translate(p.lo),p.holes.map(bore))}
   return out}
